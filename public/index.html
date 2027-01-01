@@ -1,0 +1,2595 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReziCloud — Akses Model AI via 1 API, Bayar Pakai Rupiah</title>
+  <meta
+    name="description"
+    content="Gateway API AI lokal OpenAI-compatible di rezicloud.my.id. Akses 9 model AI pilihan dengan sistem Pay-As-You-Go Rupiah mulai Rp10.000, tanpa kartu kredit USD, saldo aktif selamanya."
+  />
+  <link rel="canonical" href="https://rezicloud.my.id/" />
+
+  <!-- Fonts: Plus Jakarta Sans (Display Editorial), Inter (UI), JetBrains Mono (Code & Metrics) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#070909',
+            surface: '#0d1112',
+            mint: '#64e8c4',
+            sage: '#b9cc78',
+            amberSoft: '#d8b46e',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & CUSTOM VISUALS
+       Mengadaptasi estetika gelap obsidian + pita cahaya aurora dari referensi
+       ===================================================================== */
+    :root {
+      --bg-obsidian: #070909;
+      --bg-glass: rgba(13, 17, 18, 0.72);
+      --border-hairline: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent-mint: #64e8c4;
+      --accent-sage: #b9cc78;
+      --accent-amber: #d8b46e;
+      --text-primary: #f4f7f6;
+      --text-muted: #949fa1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Tekstur grain halus agar gradasi gelap terlihat organik & tidak flat */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Tipografi gradasi olive-sage -> luminous mint seperti headline referensi */
+    .text-gradient-hero {
+      background: linear-gradient(108deg, #d7ce72 0%, #96d893 48%, #5eead4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .text-gradient-mint {
+      background: linear-gradient(100deg, #b9cc78 0%, #64e8c4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* Navbar kapsul melayang translucent */
+    .nav-pill {
+      background: rgba(10, 13, 14, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hairline);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* Glass card dengan efek mouse spotlight */
+    .glass-card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(16, 20, 22, 0.78) 0%, rgba(10, 13, 14, 0.88) 100%);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      overflow: hidden;
+      transition: border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(100, 232, 196, 0.11),
+        rgba(185, 204, 120, 0.04) 40%,
+        transparent 72%
+      );
+    }
+
+    .glass-card:hover {
+      border-color: rgba(100, 232, 196, 0.28);
+      transform: translateY(-2px);
+    }
+
+    .glass-card:hover::before {
+      opacity: 1;
+    }
+
+    /* Kartu populer di Pricing dengan garis gradien halus */
+    .card-featured {
+      background: linear-gradient(180deg, rgba(18, 28, 27, 0.9) 0%, rgba(10, 14, 14, 0.95) 100%);
+      border: 1px solid rgba(100, 232, 196, 0.42);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(100, 232, 196, 0.08);
+    }
+
+    /* Tombol CTA mint utama bergaya kapsul */
+    .btn-mint {
+      background: linear-gradient(135deg, #74f0ce 0%, #4fd6b4 100%);
+      color: #061411;
+      font-weight: 600;
+      box-shadow: 0 0 28px rgba(100, 232, 196, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.22s ease, box-shadow 0.25s ease, filter 0.22s ease;
+    }
+
+    .btn-mint:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: 0 6px 34px rgba(100, 232, 196, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    .btn-mint:active {
+      transform: translateY(0px);
+    }
+
+    /* Tombol CTA sekunder kapsul gelap */
+    .btn-ghost {
+      background: rgba(16, 20, 21, 0.68);
+      color: #e6eceb;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      transition: background 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    /* Scroll reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Animasi paket data mengalir pada ilustrasi SVG routing */
+    .flow-path {
+      stroke-dasharray: 6 10;
+      animation: dashFlow 2.6s linear infinite;
+    }
+
+    .flow-path-fast {
+      stroke-dasharray: 5 8;
+      animation: dashFlow 1.5s linear infinite;
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -64;
+      }
+    }
+
+    @keyframes pulseRing {
+      0% {
+        transform: scale(0.92);
+        opacity: 0.75;
+      }
+      70% {
+        transform: scale(1.28);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.28);
+        opacity: 0;
+      }
+    }
+
+    .core-pulse {
+      transform-origin: center;
+      animation: pulseRing 2.6s ease-out infinite;
+    }
+
+    /* Animasi step strip pada hero */
+    .step-chip {
+      transition: color 0.35s ease, text-shadow 0.35s ease;
+    }
+    .step-chip.active {
+      color: #64e8c4;
+      text-shadow: 0 0 14px rgba(100, 232, 196, 0.45);
+    }
+
+    /* Accordion FAQ halus */
+    .faq-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .faq-item[data-open='true'] .faq-content {
+      grid-template-rows: 1fr;
+    }
+    .faq-inner {
+      overflow: hidden;
+    }
+    .faq-chevron {
+      transition: transform 0.3s ease;
+    }
+    .faq-item[data-open='true'] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Custom range slider minimalis untuk kalkulator biaya */
+    input[type='range'].mint-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+    }
+
+    input[type='range'].mint-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #64e8c4;
+      border: 3px solid #071412;
+      box-shadow: 0 0 12px rgba(100, 232, 196, 0.65);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type='range'].mint-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+
+    input[type='range'].mint-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #64e8c4;
+      border: 3px solid #071412;
+      box-shadow: 0 0 12px rgba(100, 232, 196, 0.65);
+      cursor: pointer;
+    }
+
+    /* Custom scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070909;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 232, 196, 0.4);
+    }
+
+    /* Modal backdrop fade */
+    .modal-backdrop {
+      background: rgba(3, 5, 6, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Ticker animasi tipis */
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 36s linear infinite;
+    }
+    .marquee-track:hover {
+      animation-play-state: paused;
+    }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Prefer reduced motion safety */
+    @media (prefers-reduced-motion: reduce) {
+      .flow-path, .flow-path-fast, .core-pulse, .marquee-track {
+        animation: none !important;
+      }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-mint/30 selection:text-white">
+  <!-- Grain texture overlay -->
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <!-- =====================================================================
+       TOP FLOATING PILL NAVBAR (Terinspirasi dari screenshot referensi)
+       ===================================================================== -->
+  <header class="fixed top-3 left-0 right-0 z-50 px-3 sm:px-6">
+    <nav
+      class="nav-pill mx-auto flex max-w-6xl items-center justify-between rounded-full px-3 py-2 sm:px-4"
+      aria-label="Navigasi Utama"
+    >
+      <!-- Logo & Brand -->
+      <a href="#top" class="flex items-center gap-2.5 rounded-full px-1.5 py-1 focus:outline-none">
+        <span class="relative flex h-7 w-7 items-center justify-center rounded-lg border border-mint/40 bg-obsidian">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="4.5" stroke="url(#logoGrad)" stroke-width="2" />
+            <circle cx="9.5" cy="12" r="1.6" fill="#64e8c4" />
+            <circle cx="14.5" cy="12" r="1.6" fill="#d7ce72" />
+            <path d="M11.1 12H12.9" stroke="#f4f7f6" stroke-width="1.4" stroke-linecap="round" />
+            <defs>
+              <linearGradient id="logoGrad" x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#d7ce72" />
+                <stop offset="1" stop-color="#5eead4" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="font-display text-sm font-bold tracking-tight text-white">ReziCloud</span>
+      </a>
+
+      <!-- Link Navigasi Tengah (Desktop) -->
+      <div class="hidden items-center gap-1 md:flex">
+        <a href="#keunggulan" class="rounded-full px-3.5 py-1.5 text-xs font-medium text-neutral-400 transition hover:text-white">Keunggulan</a>
+        <a href="#models" class="rounded-full px-3.5 py-1.5 text-xs font-medium text-neutral-400 transition hover:text-white">Model &amp; Harga</a>
+        <a href="#pricing" class="rounded-full px-3.5 py-1.5 text-xs font-medium text-neutral-400 transition hover:text-white">Top-Up</a>
+        <a href="#quickstart" class="rounded-full px-3.5 py-1.5 text-xs font-medium text-neutral-400 transition hover:text-white">Quickstart</a>
+        <a href="#faq" class="rounded-full px-3.5 py-1.5 text-xs font-medium text-neutral-400 transition hover:text-white">FAQ</a>
+      </div>
+
+      <!-- Kontrol Kanan: Toggle Mata Uang IDR/USD + Pill Top-Up + Menu Mobile -->
+      <div class="flex items-center gap-2">
+        <div
+          class="flex items-center rounded-full border border-white/10 bg-black/40 p-0.5 font-mono text-[11px]"
+          role="group"
+          aria-label="Pilih mata uang harga"
+        >
+          <button
+            type="button"
+            data-currency="IDR"
+            class="currency-btn rounded-full px-2.5 py-1 font-medium transition"
+          >
+            IDR
+          </button>
+          <button
+            type="button"
+            data-currency="USD"
+            class="currency-btn rounded-full px-2.5 py-1 font-medium transition"
+          >
+            USD
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onclick="openOrderModal(10000)"
+          class="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white transition hover:border-mint/50 hover:bg-mint/15 sm:inline-flex"
+        >
+          <span class="h-1.5 w-1.5 rounded-full bg-mint shadow-[0_0_8px_#64e8c4]"></span>
+          Top-Up
+        </button>
+
+        <button
+          type="button"
+          id="mobileMenuBtn"
+          aria-label="Buka menu navigasi"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-neutral-200 transition hover:bg-white/10 md:hidden"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Dropdown Mobile -->
+    <div
+      id="mobileDrawer"
+      class="nav-pill mx-auto mt-2 hidden max-w-6xl flex-col gap-1 rounded-2xl p-3 md:hidden"
+    >
+      <a href="#keunggulan" class="mobile-link rounded-xl px-4 py-2.5 text-sm text-neutral-200 hover:bg-white/5">Keunggulan</a>
+      <a href="#models" class="mobile-link rounded-xl px-4 py-2.5 text-sm text-neutral-200 hover:bg-white/5">Model &amp; Harga</a>
+      <a href="#pricing" class="mobile-link rounded-xl px-4 py-2.5 text-sm text-neutral-200 hover:bg-white/5">Paket Top-Up</a>
+      <a href="#quickstart" class="mobile-link rounded-xl px-4 py-2.5 text-sm text-neutral-200 hover:bg-white/5">Quickstart &amp; API</a>
+      <a href="#alur" class="mobile-link rounded-xl px-4 py-2.5 text-sm text-neutral-200 hover:bg-white/5">Alur Aktivasi</a>
+      <a href="#faq" class="mobile-link rounded-xl px-4 py-2.5 text-sm text-neutral-200 hover:bg-white/5">FAQ</a>
+      <button
+        type="button"
+        onclick="openOrderModal(10000); closeMobileDrawer();"
+        class="btn-mint mt-1 w-full rounded-full py-2.5 text-sm"
+      >
+        Mulai / Top-Up Rp10.000 →
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- =====================================================================
+         SECTION 1: HERO DENGAN PITA CAHAYA AURORA INTERAKTIF (CANVAS)
+         ===================================================================== -->
+    <section class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 pb-16 pt-28 sm:px-6">
+      <!-- Canvas pita cahaya diagonal beranimasi seperti screenshot referensi -->
+      <canvas
+        id="heroRibbonCanvas"
+        class="pointer-events-none absolute inset-0 h-full w-full"
+        aria-hidden="true"
+      ></canvas>
+
+      <!-- Radial vignette halus agar fokus teks selalu tajam -->
+      <div
+        class="pointer-events-none absolute inset-0"
+        style="background: radial-gradient(circle at 50% 42%, rgba(7,9,9,0.12) 0%, rgba(7,9,9,0.62) 60%, #070909 98%);"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-obsidian via-obsidian/80 to-transparent"
+        aria-hidden="true"
+      ></div>
+
+      <!-- Konten Hero Terpusat -->
+      <div class="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center text-center">
+        <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/35 px-3.5 py-1.5 backdrop-blur-md">
+          <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-mint shadow-[0_0_10px_#64e8c4]"></span>
+          <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-300 sm:text-[11px]">
+            AI API Gateway Indonesia · 9 Model Aktif
+          </span>
+        </div>
+
+        <h1
+          class="font-display font-extrabold tracking-[-0.04em] text-white"
+          style="font-size: clamp(2.55rem, 7.2vw, 5.15rem); line-height: 1.04;"
+        >
+          Akses <span class="text-gradient-hero">Model AI</span>,<br />
+          bayar pakai <span class="text-gradient-mint">Rupiah</span>.
+        </h1>
+
+        <p class="mt-6 max-w-xl text-sm leading-relaxed text-neutral-300/90 sm:text-base sm:leading-7">
+          Satu endpoint OpenAI-compatible untuk proyek, bot, dan aplikasi Anda.<br class="hidden sm:inline" />
+          Cukup arahkan <code class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[13px] italic text-mint">base_url</code> tanpa kartu kredit USD.<br class="hidden sm:inline" />
+          Top-up mulai <strong class="font-semibold text-white">Rp10.000</strong>, potong per token aktual, saldo aktif selamanya.
+        </p>
+
+        <!-- Dua tombol CTA kapsul -->
+        <div class="mt-9 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
+          <button
+            type="button"
+            onclick="openOrderModal(10000)"
+            class="btn-mint inline-flex w-full items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm sm:w-auto"
+          >
+            Mulai / Top-Up Rp10.000
+            <span aria-hidden="true">→</span>
+          </button>
+          <a
+            href="#models"
+            class="btn-ghost inline-flex w-full items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm sm:w-auto"
+          >
+            Lihat Model &amp; Harga
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <!-- 3-Step Pipeline Capsule (adaptasi langsung dari referensi) -->
+        <div class="mt-10 w-full max-w-2xl rounded-2xl border border-white/10 bg-black/45 px-4 py-3 backdrop-blur-md sm:rounded-full sm:px-6">
+          <div class="flex flex-col items-center justify-center gap-2 font-mono text-[11px] text-neutral-400 sm:flex-row sm:gap-3 sm:text-xs">
+            <span class="step-chip active flex items-center gap-1.5" data-step="0">
+              <span class="text-neutral-500">01</span> Top-Up QRIS / Transfer
+            </span>
+            <span class="hidden text-neutral-600 sm:inline">→</span>
+            <span class="step-chip flex items-center gap-1.5" data-step="1">
+              <span class="text-neutral-500">02</span> Ganti base_url &amp; key
+            </span>
+            <span class="hidden text-neutral-600 sm:inline">→</span>
+            <span class="step-chip flex items-center gap-1.5" data-step="2">
+              <span class="text-neutral-500">03</span> Bayar sesuai token
+            </span>
+          </div>
+        </div>
+
+        <!-- Cuplikan Kode Mini di Hero -->
+        <div class="mt-9 w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 bg-[#0b0f10]/85 text-left shadow-2xl backdrop-blur-xl">
+          <div class="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+            <div class="flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-rose-400/70"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-amber-300/70"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-mint/80"></span>
+              <span class="ml-2 font-mono text-[11px] text-neutral-400">app.py — Plug &amp; Play</span>
+            </div>
+            <button
+              type="button"
+              onclick="copyText(HERO_SNIPPET, 'Cuplikan kode hero disalin!')"
+              class="rounded-md border border-white/10 bg-white/5 px-2 py-1 font-mono text-[10px] text-neutral-300 transition hover:border-mint/40 hover:text-mint"
+            >
+              Salin
+            </button>
+          </div>
+          <pre class="overflow-x-auto p-4 font-mono text-[11.5px] leading-relaxed text-neutral-300 sm:text-xs"><code><span class="text-purple-300">from</span> openai <span class="text-purple-300">import</span> OpenAI
+
+client = OpenAI(
+    base_url=<span class="text-sage">"https://api.rezicloud.my.id/v1"</span>,
+    api_key=<span class="text-sage">"rzc-api-key-anda"</span>,
+)
+res = client.chat.completions.create(
+    model=<span class="text-mint">"openai/gpt-6-luna"</span>,
+    messages=[{<span class="text-sage">"role"</span>: <span class="text-sage">"user"</span>, <span class="text-sage">"content"</span>: <span class="text-sage">"Halo!"</span>}]
+)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ticker Halus Nama Model & Provider -->
+    <div class="relative overflow-hidden border-y border-white/5 bg-black/40 py-4">
+      <div class="marquee-track flex items-center gap-10 font-mono text-xs text-neutral-500">
+        <span>NVIDIA · Nemotron 3.5 Lightning</span><span class="text-mint/40">◆</span>
+        <span>Tencent · Hy4 Flash</span><span class="text-mint/40">◆</span>
+        <span>OpenAI · GPT-6 Luna</span><span class="text-mint/40">◆</span>
+        <span>Z.ai · GLM-5.3-Flash</span><span class="text-mint/40">◆</span>
+        <span>Meta · Llama 4 Maverick</span><span class="text-mint/40">◆</span>
+        <span>OpenAI · GPT-5.4 Nano</span><span class="text-mint/40">◆</span>
+        <span>DeepSeek · V4.1 Flash</span><span class="text-mint/40">◆</span>
+        <span>Meta · Llama 3.3 70B</span><span class="text-mint/40">◆</span>
+        <span>Mistral · Large 3</span><span class="text-mint/40">◆</span>
+        <!-- Duplikat untuk loop seamless -->
+        <span>NVIDIA · Nemotron 3.5 Lightning</span><span class="text-mint/40">◆</span>
+        <span>Tencent · Hy4 Flash</span><span class="text-mint/40">◆</span>
+        <span>OpenAI · GPT-6 Luna</span><span class="text-mint/40">◆</span>
+        <span>Z.ai · GLM-5.3-Flash</span><span class="text-mint/40">◆</span>
+        <span>Meta · Llama 4 Maverick</span><span class="text-mint/40">◆</span>
+        <span>OpenAI · GPT-5.4 Nano</span><span class="text-mint/40">◆</span>
+        <span>DeepSeek · V4.1 Flash</span><span class="text-mint/40">◆</span>
+        <span>Meta · Llama 3.3 70B</span><span class="text-mint/40">◆</span>
+        <span>Mistral · Large 3</span><span class="text-mint/40">◆</span>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         ILUSTRASI INTERAKTIF ARSITEKTUR ROUTING (HIDUP & CLICKABLE)
+         ===================================================================== -->
+    <section class="relative mx-auto max-w-6xl px-4 pt-20 sm:px-6">
+      <div class="reveal glass-card rounded-3xl p-5 sm:p-8">
+        <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-mint">Live Routing Architecture</p>
+            <h2 class="mt-2 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Satu Gerbang, Terhubung ke 9 Model Sekaligus
+            </h2>
+          </div>
+          <p class="max-w-sm text-xs leading-relaxed text-neutral-400">
+            Klik salah satu node model di bawah untuk menguji rute &amp; melihat simulasi respons billing <code class="font-mono text-mint">rezicloud_billing</code> secara langsung.
+          </p>
+        </div>
+
+        <div class="grid items-center gap-6 lg:grid-cols-12">
+          <!-- Ilustrasi SVG interaktif -->
+          <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-[#060809] p-3 lg:col-span-7">
+            <svg
+              id="routingSvg"
+              viewBox="0 0 680 340"
+              class="h-auto w-full select-none"
+              role="img"
+              aria-label="Diagram interaktif alur request dari aplikasi Anda melalui ReziCloud menuju 9 model AI"
+            >
+              <defs>
+                <linearGradient id="coreStroke" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#d7ce72" />
+                  <stop offset="100%" stop-color="#64e8c4" />
+                </linearGradient>
+                <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="rgba(100,232,196,0.28)" />
+                  <stop offset="100%" stop-color="rgba(100,232,196,0)" />
+                </radialGradient>
+                <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- Subtle grid backdrop -->
+              <g stroke="rgba(255,255,255,0.035)" stroke-width="1">
+                <line x1="0" y1="68" x2="680" y2="68" />
+                <line x1="0" y1="136" x2="680" y2="136" />
+                <line x1="0" y1="204" x2="680" y2="204" />
+                <line x1="0" y1="272" x2="680" y2="272" />
+                <line x1="170" y1="0" x2="170" y2="340" />
+                <line x1="340" y1="0" x2="340" y2="340" />
+                <line x1="510" y1="0" x2="510" y2="340" />
+              </g>
+
+              <!-- Garis jalur App -> Core -->
+              <path
+                d="M126 170 C190 170, 200 170, 260 170"
+                fill="none"
+                stroke="rgba(255,255,255,0.12)"
+                stroke-width="2"
+              />
+              <path
+                d="M126 170 C190 170, 200 170, 260 170"
+                fill="none"
+                stroke="#64e8c4"
+                stroke-width="2.2"
+                class="flow-path-fast"
+                filter="url(#glowSoft)"
+              />
+
+              <!-- Wadah jalur Core -> 9 Model (di-render lewat JS) -->
+              <g id="svgRoutes"></g>
+
+              <!-- Node Kiri: Aplikasi User -->
+              <g transform="translate(26, 134)">
+                <rect width="102" height="72" rx="14" fill="#0d1213" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" />
+                <rect x="14" y="14" width="22" height="4" rx="2" fill="#d7ce72" />
+                <rect x="14" y="24" width="52" height="3" rx="1.5" fill="rgba(255,255,255,0.25)" />
+                <text x="51" y="47" text-anchor="middle" fill="#f4f7f6" font-family="Inter, sans-serif" font-size="11" font-weight="600">Aplikasi Anda</text>
+                <text x="51" y="61" text-anchor="middle" fill="#7c8789" font-family="JetBrains Mono, monospace" font-size="8.5">POST /v1/chat</text>
+              </g>
+
+              <!-- Node Tengah: ReziCloud Core -->
+              <circle cx="315" cy="170" r="78" fill="url(#coreGlow)" />
+              <circle cx="315" cy="170" r="46" fill="none" stroke="rgba(100,232,196,0.4)" stroke-width="1.5" class="core-pulse" />
+              <rect x="260" y="115" width="110" height="110" rx="24" fill="#0b1011" stroke="url(#coreStroke)" stroke-width="1.8" />
+              <text x="315" y="156" text-anchor="middle" fill="#f4f7f6" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700">ReziCloud</text>
+              <text x="315" y="173" text-anchor="middle" fill="#64e8c4" font-family="JetBrains Mono, monospace" font-size="8.5">SHA-256 · Meter</text>
+              <text x="315" y="187" text-anchor="middle" fill="#949fa1" font-family="JetBrains Mono, monospace" font-size="8">Token Aktual (Rp)</text>
+              <rect x="285" y="198" width="60" height="14" rx="7" fill="rgba(100,232,196,0.12)" stroke="rgba(100,232,196,0.35)" stroke-width="0.8" />
+              <text x="315" y="208" text-anchor="middle" fill="#64e8c4" font-family="JetBrains Mono, monospace" font-size="7.5">ACTIVE</text>
+
+              <!-- Wadah 9 node model di kanan (di-render lewat JS) -->
+              <g id="svgModelNodes"></g>
+            </svg>
+          </div>
+
+          <!-- Panel Live Telemetry & Simulasi Respons -->
+          <div class="flex flex-col justify-between gap-4 lg:col-span-5">
+            <div class="rounded-2xl border border-white/10 bg-black/50 p-4">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-400">Rute Aktif</span>
+                <span id="routeBadge" class="rounded-full border border-mint/30 bg-mint/10 px-2.5 py-0.5 font-mono text-[10px] text-mint">Populer</span>
+              </div>
+              <div id="routeModelName" class="mt-2 font-display text-lg font-bold text-white">GPT-6 Luna</div>
+              <div id="routeModelId" class="font-mono text-xs text-neutral-400">openai/gpt-6-luna</div>
+              <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-xl border border-white/5 bg-white/[0.03] p-2.5">
+                  <div class="text-[10px] text-neutral-400">Est. / 1 Request</div>
+                  <div id="routeReqCost" class="mt-0.5 font-mono font-semibold text-mint">Rp6,31</div>
+                </div>
+                <div class="rounded-xl border border-white/5 bg-white/[0.03] p-2.5">
+                  <div class="text-[10px] text-neutral-400">Context Window</div>
+                  <div id="routeCtx" class="mt-0.5 font-mono font-semibold text-white">1.05M token</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- JSON Telemetry Mock -->
+            <div class="overflow-hidden rounded-2xl border border-white/10 bg-[#080b0c]">
+              <div class="flex items-center justify-between border-b border-white/10 px-3.5 py-2">
+                <span class="font-mono text-[10px] text-neutral-400">rezicloud_billing</span>
+                <span class="font-mono text-[10px] text-sage">HTTP 200 OK</span>
+              </div>
+              <pre id="routeJsonPreview" class="overflow-x-auto p-3.5 font-mono text-[11px] leading-relaxed text-neutral-300"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 2: KEUNGGULAN UTAMA (VALUE PROPOSITION)
+         ===================================================================== -->
+    <section id="keunggulan" class="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+      <div class="reveal mx-auto max-w-2xl text-center">
+        <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-mint">Kenapa ReziCloud?</p>
+        <h2 class="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          Dirancang agar developer lokal bisa <span class="text-gradient-hero">langsung jalan</span>
+        </h2>
+        <p class="mt-3 text-sm leading-relaxed text-neutral-400 sm:text-base">
+          Tidak perlu kartu kredit internasional atau komitmen langganan bulanan yang mubazir.
+        </p>
+      </div>
+
+      <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Kartu 1 -->
+        <article class="reveal glass-card flex flex-col rounded-2xl p-6">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-amberSoft/25 bg-amberSoft/10 text-amberSoft">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="2.5" y="5.5" width="19" height="13" rx="3" />
+              <path d="M2.5 10h19" />
+              <path d="M7 15h4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h3 class="font-display text-base font-bold text-white">Tanpa Kartu Kredit USD</h3>
+          <p class="mt-2 text-sm leading-relaxed text-neutral-400">
+            Isi saldo langsung dalam Rupiah lewat QRIS atau transfer bank lokal tanpa ribet verifikasi kartu internasional.
+          </p>
+        </article>
+
+        <!-- Kartu 2 -->
+        <article class="reveal glass-card flex flex-col rounded-2xl p-6">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-mint/25 bg-mint/10 text-mint">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M4 17l5-5 4 4 7-8" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M16 8h4v4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <h3 class="font-display text-base font-bold text-white">Pay-As-You-Go Transparan</h3>
+          <p class="mt-2 text-sm leading-relaxed text-neutral-400">
+            Saldo dipotong sesuai token aktual (<code class="font-mono text-xs text-neutral-300">prompt_tokens</code> + <code class="font-mono text-xs text-neutral-300">completion_tokens</code>). Tidak ada biaya bulanan tersembunyi.
+          </p>
+        </article>
+
+        <!-- Kartu 3 -->
+        <article class="reveal glass-card flex flex-col rounded-2xl p-6">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-sage/25 bg-sage/10 text-sage">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <h3 class="font-display text-base font-bold text-white">Saldo Tidak Hangus</h3>
+          <p class="mt-2 text-sm leading-relaxed text-neutral-400">
+            Top-up kecil mulai Rp10.000 tetap tersimpan dan aktif kapan saja proyek Anda butuh dipakai lagi.
+          </p>
+        </article>
+
+        <!-- Kartu 4 -->
+        <article class="reveal glass-card flex flex-col rounded-2xl p-6">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-indigo-400/25 bg-indigo-400/10 text-indigo-300">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13.5 7l-3 10" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <h3 class="font-display text-base font-bold text-white">OpenAI-Compatible</h3>
+          <p class="mt-2 text-sm leading-relaxed text-neutral-400">
+            Tinggal ganti <code class="font-mono text-xs text-neutral-300">base_url</code> dan <code class="font-mono text-xs text-neutral-300">api_key</code> di SDK OpenAI, LangChain, atau <code class="font-mono text-xs text-neutral-300">curl</code> yang sudah Anda punya.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 3: DAFTAR 9 MODEL MVP, HARGA TRANSPARAN & KALKULATOR INTERAKTIF
+         ===================================================================== -->
+    <section id="models" class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div class="reveal flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-mint">Katalog MVP Transparan</p>
+          <h2 class="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            9 Model AI, Satu Tarif Jelas
+          </h2>
+          <p class="mt-2 max-w-xl text-sm text-neutral-400">
+            Klik baris model mana pun untuk langsung memasukkannya ke kalkulator estimasi biaya di bawah.
+          </p>
+        </div>
+
+        <!-- Kontrol Filter + Search -->
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter kategori model">
+            <button type="button" data-filter="all" class="filter-btn rounded-full border border-mint/40 bg-mint/15 px-3.5 py-1.5 text-xs font-medium text-mint transition">Semua (9)</button>
+            <button type="button" data-filter="termurah" class="filter-btn rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-white/10">Termurah</button>
+            <button type="button" data-filter="seimbang" class="filter-btn rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-white/10">Seimbang</button>
+            <button type="button" data-filter="cerdas" class="filter-btn rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-white/10">Cerdas</button>
+          </div>
+          <div class="relative">
+            <input
+              id="modelSearch"
+              type="search"
+              placeholder="Cari model..."
+              class="w-full rounded-full border border-white/10 bg-black/50 py-1.5 pl-9 pr-4 text-xs text-white placeholder-neutral-500 outline-none transition focus:border-mint/50 sm:w-44"
+            />
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Desktop -->
+      <div class="reveal mt-8 hidden overflow-hidden rounded-3xl border border-white/10 bg-[#0b0f10]/85 backdrop-blur-xl md:block">
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="border-b border-white/10 bg-white/[0.02] font-mono text-[11px] uppercase tracking-wider text-neutral-400">
+                <th class="px-5 py-4">Model &amp; ID</th>
+                <th class="px-4 py-4">Kategori</th>
+                <th class="px-4 py-4 text-right">Input / 1M Token</th>
+                <th class="px-4 py-4 text-right">Output / 1M Token</th>
+                <th class="px-4 py-4 text-right">Est. / Request*</th>
+                <th class="px-5 py-4 text-right">Est. Req / Rp10.000</th>
+              </tr>
+            </thead>
+            <tbody id="modelsTableBody" class="divide-y divide-white/[0.06] text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Kartu Responsif Mobile -->
+      <div id="modelsMobileGrid" class="mt-6 grid gap-3 md:hidden"></div>
+
+      <p class="mt-3 text-center font-mono text-[11px] text-neutral-500 sm:text-left">
+        *Estimasi per request menggunakan asumsi standar 1.000 input + 500 output token pada kurs acuan Rp18.487/USD. Penagihan aktual tetap dihitung persis per token yang terpakai.
+      </p>
+
+      <!-- KALKULATOR BIAYA TOKEN INTERAKTIF -->
+      <div class="reveal glass-card mt-10 rounded-3xl p-6 sm:p-8">
+        <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div>
+            <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-sage">Kalkulator Interaktif</p>
+            <h3 class="mt-1 font-display text-xl font-bold text-white sm:text-2xl">
+              Simulasi Biaya Token &amp; Kapasitas Saldo
+            </h3>
+          </div>
+          <span class="w-fit rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[11px] text-neutral-300">
+            Kurs acuan: Rp18.487 / USD
+          </span>
+        </div>
+
+        <div class="mt-6 grid gap-8 lg:grid-cols-12">
+          <!-- Input Sliders -->
+          <div class="space-y-5 lg:col-span-6">
+            <div>
+              <label for="calcModelSelect" class="mb-2 block text-xs font-medium text-neutral-300">Pilih Model</label>
+              <select
+                id="calcModelSelect"
+                class="w-full rounded-xl border border-white/15 bg-[#090d0e] px-4 py-3 text-sm text-white outline-none transition focus:border-mint/60"
+              ></select>
+            </div>
+
+            <div>
+              <div class="mb-2 flex justify-between text-xs">
+                <span class="text-neutral-300">Rata-rata Input Token (`prompt_tokens`)</span>
+                <span id="calcInVal" class="font-mono font-semibold text-mint">1.000 token</span>
+              </div>
+              <input id="calcInSlider" type="range" min="100" max="10000" step="100" value="1000" class="mint-slider" />
+            </div>
+
+            <div>
+              <div class="mb-2 flex justify-between text-xs">
+                <span class="text-neutral-300">Rata-rata Output Token (`completion_tokens`)</span>
+                <span id="calcOutVal" class="font-mono font-semibold text-mint">500 token</span>
+              </div>
+              <input id="calcOutSlider" type="range" min="50" max="2048" step="50" value="500" class="mint-slider" />
+            </div>
+
+            <div>
+              <div class="mb-2 flex justify-between text-xs">
+                <span class="text-neutral-300">Rencana Top-Up Saldo</span>
+                <span id="calcTopupVal" class="font-mono font-semibold text-sage">Rp10.000</span>
+              </div>
+              <input id="calcTopupSlider" type="range" min="10000" max="100000" step="5000" value="10000" class="mint-slider" />
+            </div>
+          </div>
+
+          <!-- Output Metrics & Visual Bar -->
+          <div class="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-black/45 p-5 lg:col-span-6">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-xl border border-white/5 bg-white/[0.03] p-4">
+                <div class="text-[11px] text-neutral-400">Biaya per Request</div>
+                <div id="calcReqCostIdr" class="mt-1 font-display text-2xl font-bold text-mint">Rp6,31</div>
+                <div id="calcReqCostUsd" class="mt-0.5 font-mono text-[11px] text-neutral-500">$0.000341</div>
+              </div>
+              <div class="rounded-xl border border-white/5 bg-white/[0.03] p-4">
+                <div class="text-[11px] text-neutral-400">Estimasi Jumlah Request</div>
+                <div id="calcTotalReqs" class="mt-1 font-display text-2xl font-bold text-white">1.585 req</div>
+                <div id="calcSubTopup" class="mt-0.5 font-mono text-[11px] text-neutral-500">dari saldo Rp10.000</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="mb-2 flex items-center justify-between text-[11px] text-neutral-400">
+                <span>Perbandingan efisiensi vs model termurah</span>
+                <span id="calcEfficiencyLabel" class="font-mono text-sage">48,6% dari Nemotron</span>
+              </div>
+              <div class="space-y-2" id="calcBars"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 4: PAKET TOP-UP (PRICING)
+         ===================================================================== -->
+    <section id="pricing" class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div class="reveal mx-auto max-w-2xl text-center">
+        <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-mint">Paket Top-Up Saldo</p>
+        <h2 class="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          Isi saldo sesuai kebutuhan,<br />pakai kapan saja
+        </h2>
+        <p class="mt-3 text-sm text-neutral-400">
+          Semua paket langsung membuka akses ke <strong>9 model MVP</strong> tanpa masa berlaku.
+        </p>
+
+        <!-- Selector model cepat untuk membandingkan estimasi request di 3 kartu -->
+        <div class="mt-6 inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/10 bg-black/40 p-2">
+          <span class="px-2 font-mono text-[10px] uppercase tracking-wider text-neutral-500">Preview Req:</span>
+          <button type="button" data-pmodel="nvidia/nemotron-3.5-lightning" class="pmodel-btn rounded-xl px-3 py-1.5 text-xs text-neutral-300 transition hover:bg-white/10">Nemotron 3.5</button>
+          <button type="button" data-pmodel="openai/gpt-6-luna" class="pmodel-btn rounded-xl bg-mint/15 px-3 py-1.5 text-xs font-medium text-mint transition">GPT-6 Luna</button>
+          <button type="button" data-pmodel="deepseek/deepseek-v4.1-flash-1017" class="pmodel-btn rounded-xl px-3 py-1.5 text-xs text-neutral-300 transition hover:bg-white/10">DeepSeek Flash</button>
+        </div>
+      </div>
+
+      <div class="mt-10 grid gap-5 md:grid-cols-3">
+        <!-- Starter Rp10.000 -->
+        <article class="reveal glass-card flex flex-col rounded-3xl p-7">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs uppercase tracking-wider text-neutral-400">Starter</span>
+            <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] text-neutral-300">Pemula</span>
+          </div>
+          <div class="mt-5 font-display text-4xl font-extrabold tracking-tight text-white">Rp10.000</div>
+          <p class="mt-1.5 text-xs text-neutral-400">Cocok untuk coba integrasi, tugas, dan proyek kecil.</p>
+          <div class="my-6 rounded-2xl border border-white/10 bg-black/40 p-4">
+            <div class="text-[11px] text-neutral-400">Setara estimasi</div>
+            <div id="pkgReq10" class="mt-1 font-mono text-xl font-bold text-mint">~1.585 req</div>
+            <div class="pkg-model-label mt-0.5 text-[11px] text-neutral-500">di model GPT-6 Luna</div>
+          </div>
+          <ul class="mb-7 space-y-2.5 text-sm text-neutral-300">
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Akses semua 9 model MVP</li>
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Saldo aktif selamanya</li>
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Cek saldo via <code class="font-mono text-xs text-neutral-400">/v1/balance</code></li>
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Bantuan setup via WA / Discord</li>
+          </ul>
+          <button
+            type="button"
+            onclick="openOrderModal(10000)"
+            class="btn-ghost mt-auto w-full rounded-full py-3 text-sm font-medium"
+          >
+            Pilih Starter Rp10.000 →
+          </button>
+        </article>
+
+        <!-- Popular Rp25.000 -->
+        <article class="reveal glass-card card-featured flex flex-col rounded-3xl p-7">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs uppercase tracking-wider text-mint">Popular</span>
+            <span class="rounded-full bg-mint px-2.5 py-0.5 text-[10px] font-bold text-[#061411]">Paling Diminati</span>
+          </div>
+          <div class="mt-5 font-display text-4xl font-extrabold tracking-tight text-white">Rp25.000</div>
+          <p class="mt-1.5 text-xs text-neutral-300">Pas untuk bot aktif, prototipe startup, dan pengujian rutin.</p>
+          <div class="my-6 rounded-2xl border border-mint/25 bg-mint/[0.06] p-4">
+            <div class="text-[11px] text-neutral-300">Setara estimasi</div>
+            <div id="pkgReq25" class="mt-1 font-mono text-xl font-bold text-mint">~3.962 req</div>
+            <div class="pkg-model-label mt-0.5 text-[11px] text-neutral-400">di model GPT-6 Luna</div>
+          </div>
+          <ul class="mb-7 space-y-2.5 text-sm text-neutral-200">
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Akses semua 9 model MVP</li>
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Saldo aktif selamanya</li>
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Potong per token aktual transparan</li>
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Prioritas aktivasi manual</li>
+          </ul>
+          <button
+            type="button"
+            onclick="openOrderModal(25000)"
+            class="btn-mint mt-auto w-full rounded-full py-3 text-sm"
+          >
+            Pilih Popular Rp25.000 →
+          </button>
+        </article>
+
+        <!-- Builder Rp50.000 -->
+        <article class="reveal glass-card flex flex-col rounded-3xl p-7">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs uppercase tracking-wider text-sage">Builder</span>
+            <span class="rounded-full border border-sage/30 bg-sage/10 px-2.5 py-0.5 text-[10px] text-sage">Proyek Aktif</span>
+          </div>
+          <div class="mt-5 font-display text-4xl font-extrabold tracking-tight text-white">Rp50.000</div>
+          <p class="mt-1.5 text-xs text-neutral-400">Untuk developer yang sering gonta-ganti model &amp; eksperimen berat.</p>
+          <div class="my-6 rounded-2xl border border-white/10 bg-black/40 p-4">
+            <div class="text-[11px] text-neutral-400">Setara estimasi</div>
+            <div id="pkgReq50" class="mt-1 font-mono text-xl font-bold text-sage">~7.925 req</div>
+            <div class="pkg-model-label mt-0.5 text-[11px] text-neutral-500">di model GPT-6 Luna</div>
+          </div>
+          <ul class="mb-7 space-y-2.5 text-sm text-neutral-300">
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Akses semua 9 model MVP</li>
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Saldo aktif selamanya</li>
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Header detail biaya di tiap respons</li>
+            <li class="flex items-center gap-2.5"><span class="text-mint">✓</span> Diskusi optimasi token gratis</li>
+          </ul>
+          <button
+            type="button"
+            onclick="openOrderModal(50000)"
+            class="btn-ghost mt-auto w-full rounded-full py-3 text-sm font-medium"
+          >
+            Pilih Builder Rp50.000 →
+          </button>
+        </article>
+      </div>
+
+      <p class="mt-6 text-center text-xs text-neutral-500">
+        Semua paket membuka akses ke 9 model MVP tanpa batas waktu. Nominal bebas di atas Rp10.000 juga dapat dipesan saat konfirmasi.
+      </p>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 5: CARA KERJA & QUICKSTART SNIPPET KODE INTERAKTIF
+         ===================================================================== -->
+    <section id="quickstart" class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div class="reveal grid gap-8 lg:grid-cols-12 lg:items-start">
+        <!-- 3 Langkah Singkat -->
+        <div class="lg:col-span-5">
+          <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-mint">Quickstart</p>
+          <h2 class="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Integrasi kurang dari 2 menit
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-neutral-400">
+            Tidak perlu belajar SDK baru. Jika kode Anda sudah memakai format OpenAI, tinggal ubah dua baris konfigurasi.
+          </p>
+
+          <ol class="mt-8 space-y-5">
+            <li class="flex gap-4">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-mint/40 bg-mint/10 font-mono text-xs font-bold text-mint">01</span>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Top-up saldo &amp; terima API key</h3>
+                <p class="mt-1 text-xs leading-relaxed text-neutral-400">Pilih nominal Rp10.000 / Rp25.000 / Rp50.000 lewat QRIS atau transfer, API key dikirim setelah konfirmasi.</p>
+              </div>
+            </li>
+            <li class="flex gap-4">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sage/40 bg-sage/10 font-mono text-xs font-bold text-sage">02</span>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Arahkan base_url ke ReziCloud</h3>
+                <p class="mt-1 text-xs leading-relaxed text-neutral-400">Set <code class="font-mono text-neutral-300">https://api.rezicloud.my.id/v1</code> dan masukkan <code class="font-mono text-neutral-300">api_key</code> pribadi Anda.</p>
+              </div>
+            </li>
+            <li class="flex gap-4">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-amberSoft/40 bg-amberSoft/10 font-mono text-xs font-bold text-amberSoft">03</span>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Kirim request &amp; pantau saldo</h3>
+                <p class="mt-1 text-xs leading-relaxed text-neutral-400">Cek biaya tiap panggilan di header <code class="font-mono text-neutral-300">X-ReziCloud-Cost-IDR</code> atau endpoint <code class="font-mono text-neutral-300">GET /v1/balance</code>.</p>
+              </div>
+            </li>
+          </ol>
+
+          <button
+            type="button"
+            onclick="openModelsJsonModal()"
+            class="btn-ghost mt-7 inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs"
+          >
+            Preview JSON GET /v1/models →
+          </button>
+        </div>
+
+        <!-- IDE Code Window -->
+        <div class="lg:col-span-7">
+          <div class="overflow-hidden rounded-3xl border border-white/10 bg-[#0a0e0f] shadow-2xl">
+            <!-- Header Tab & Model Dropdown -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.02] px-4 py-3">
+              <div class="flex flex-wrap gap-1" role="tablist" aria-label="Pilih bahasa kode">
+                <button type="button" data-lang="curl" class="lang-tab rounded-lg bg-mint/15 px-3 py-1.5 font-mono text-xs font-medium text-mint">cURL</button>
+                <button type="button" data-lang="python" class="lang-tab rounded-lg px-3 py-1.5 font-mono text-xs text-neutral-400 hover:bg-white/5 hover:text-white">Python</button>
+                <button type="button" data-lang="js" class="lang-tab rounded-lg px-3 py-1.5 font-mono text-xs text-neutral-400 hover:bg-white/5 hover:text-white">JavaScript</button>
+                <button type="button" data-lang="balance" class="lang-tab rounded-lg px-3 py-1.5 font-mono text-xs text-neutral-400 hover:bg-white/5 hover:text-white">Cek Saldo</button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <select
+                  id="codeModelSelect"
+                  aria-label="Pilih model untuk snippet kode"
+                  class="rounded-lg border border-white/10 bg-black/60 px-2.5 py-1.5 font-mono text-[11px] text-neutral-200 outline-none focus:border-mint/50"
+                ></select>
+                <button
+                  type="button"
+                  id="copyCodeBtn"
+                  class="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[11px] text-neutral-200 transition hover:border-mint/40 hover:text-mint"
+                >
+                  Salin
+                </button>
+              </div>
+            </div>
+
+            <!-- Code Content -->
+            <pre class="overflow-x-auto p-5 font-mono text-[12px] leading-relaxed text-neutral-200 sm:text-[12.5px]"><code id="codeDisplay"></code></pre>
+
+            <!-- Simulator Tombol Run -->
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-black/40 px-5 py-3">
+              <span class="font-mono text-[11px] text-neutral-500">Mode MVP: <span class="text-neutral-300">stream: false</span> · max_tokens hingga 2048</span>
+              <button
+                type="button"
+                id="simulateRunBtn"
+                class="inline-flex items-center gap-1.5 rounded-full border border-mint/35 bg-mint/10 px-4 py-1.5 font-mono text-xs font-medium text-mint transition hover:bg-mint/20"
+              >
+                <svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                Simulasikan Respons
+              </button>
+            </div>
+
+            <!-- Terminal Output Simulasi -->
+            <div id="simOutputWrap" class="hidden border-t border-white/10 bg-[#050708] p-5">
+              <div class="mb-2 flex items-center justify-between font-mono text-[10px] text-neutral-500">
+                <span>SIMULATED RESPONSE</span>
+                <span id="simLatency" class="text-mint">382 ms</span>
+              </div>
+              <pre id="simOutputText" class="overflow-x-auto font-mono text-[11.5px] leading-relaxed text-sage"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 6: ALUR TOP-UP & AKTIVASI (KHUSUS MVP MANUAL)
+         ===================================================================== -->
+    <section id="alur" class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div class="reveal glass-card rounded-3xl p-6 sm:p-10">
+        <div class="mx-auto max-w-2xl text-center">
+          <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-amberSoft">Transparansi Tahap MVP</p>
+          <h2 class="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Alur Top-Up &amp; Aktivasi Saldo
+          </h2>
+          <p class="mt-2 text-sm text-neutral-400">
+            Saat ini verifikasi dilakukan manual agar biaya admin tetap nol dan nominal Rp10.000 tetap utuh 100% menjadi saldo API Anda.
+          </p>
+        </div>
+
+        <div class="relative mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <!-- Garis penghubung horizontal (desktop) -->
+          <div class="pointer-events-none absolute left-10 right-10 top-7 hidden h-px bg-gradient-to-r from-mint/10 via-mint/40 to-sage/10 lg:block" aria-hidden="true"></div>
+
+          <div class="relative flex flex-col items-start rounded-2xl border border-white/10 bg-black/40 p-5">
+            <span class="relative z-10 mb-4 flex h-11 w-11 items-center justify-center rounded-full border border-mint/40 bg-[#0b1212] font-mono text-xs font-bold text-mint">1</span>
+            <h3 class="text-sm font-semibold text-white">Pilih Nominal</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-neutral-400">Tentukan paket Rp10.000, Rp25.000, Rp50.000, atau nominal custom sesuai kebutuhan proyek.</p>
+          </div>
+
+          <div class="relative flex flex-col items-start rounded-2xl border border-white/10 bg-black/40 p-5">
+            <span class="relative z-10 mb-4 flex h-11 w-11 items-center justify-center rounded-full border border-mint/40 bg-[#0b1212] font-mono text-xs font-bold text-mint">2</span>
+            <h3 class="text-sm font-semibold text-white">Scan QRIS / Transfer</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-neutral-400">Bayar lewat e-wallet atau mobile banking lokal tanpa biaya kurs maupun kartu kredit USD.</p>
+          </div>
+
+          <div class="relative flex flex-col items-start rounded-2xl border border-white/10 bg-black/40 p-5">
+            <span class="relative z-10 mb-4 flex h-11 w-11 items-center justify-center rounded-full border border-sage/40 bg-[#0b1212] font-mono text-xs font-bold text-sage">3</span>
+            <h3 class="text-sm font-semibold text-white">Kirim Bukti Pembayaran</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-neutral-400">Kirim tangkapan layar transfer beserta nama/email akun ke WhatsApp atau Discord resmi.</p>
+          </div>
+
+          <div class="relative flex flex-col items-start rounded-2xl border border-white/10 bg-black/40 p-5">
+            <span class="relative z-10 mb-4 flex h-11 w-11 items-center justify-center rounded-full border border-amberSoft/40 bg-[#0b1212] font-mono text-xs font-bold text-amberSoft">4</span>
+            <h3 class="text-sm font-semibold text-white">API Key &amp; Saldo Aktif</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-neutral-400">Verifikasi &amp; aktivasi saldo rata-rata <strong class="text-white">5–15 menit</strong> pada jam aktif (09.00–22.00 WITA).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 7: FAQ ACCORDION INTERAKTIF
+         ===================================================================== -->
+    <section id="faq" class="mx-auto max-w-4xl px-4 py-20 sm:px-6">
+      <div class="reveal text-center">
+        <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-mint">FAQ</p>
+        <h2 class="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          Pertanyaan yang Sering Ditanyakan
+        </h2>
+      </div>
+
+      <div id="faqList" class="reveal mt-10 space-y-3"></div>
+    </section>
+
+    <!-- CTA Penutup -->
+    <section class="mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6">
+      <div class="reveal relative overflow-hidden rounded-3xl border border-mint/25 bg-gradient-to-br from-[#0e1c1a] via-[#090d0e] to-[#13150e] px-6 py-14 text-center sm:px-12">
+        <div
+          class="pointer-events-none absolute -top-24 left-1/2 h-56 w-96 -translate-x-1/2 rounded-full opacity-35 blur-3xl"
+          style="background: linear-gradient(90deg, #b9cc78, #5eead4);"
+          aria-hidden="true"
+        ></div>
+        <h2 class="relative font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          Siap integrasi tanpa ribet kartu kredit?
+        </h2>
+        <p class="relative mx-auto mt-3 max-w-lg text-sm text-neutral-300">
+          Mulai dengan saldo Rp10.000, uji semua 9 model MVP, dan bayar hanya token yang benar-benar terpakai.
+        </p>
+        <div class="relative mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <button type="button" onclick="openOrderModal(10000)" class="btn-mint w-full rounded-full px-8 py-3.5 text-sm sm:w-auto">
+            Top-Up Rp10.000 Sekarang →
+          </button>
+          <a href="#quickstart" class="btn-ghost w-full rounded-full px-8 py-3.5 text-sm sm:w-auto">
+            Baca Quickstart
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       SECTION 8: FOOTER & KONTAK SUPPORT
+       ===================================================================== -->
+  <footer class="border-t border-white/10 bg-[#050707]">
+    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <div class="grid gap-10 md:grid-cols-12">
+        <div class="md:col-span-5">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-mint/40 bg-obsidian">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="4" width="16" height="16" rx="4.5" stroke="#64e8c4" stroke-width="2" />
+                <circle cx="9.5" cy="12" r="1.6" fill="#64e8c4" />
+                <circle cx="14.5" cy="12" r="1.6" fill="#d7ce72" />
+              </svg>
+            </span>
+            <span class="font-display text-base font-bold text-white">ReziCloud</span>
+          </div>
+          <p class="mt-3 max-w-sm text-xs leading-relaxed text-neutral-400">
+            Gateway API AI Pay-As-You-Go berbahasa Indonesia. Satu endpoint OpenAI-compatible dengan penagihan Rupiah transparan per token.
+          </p>
+          <p class="mt-4 font-mono text-[11px] text-neutral-500">
+            Website: <a href="https://rezicloud.my.id" class="text-neutral-300 transition hover:text-mint">https://rezicloud.my.id</a>
+          </p>
+          <p class="mt-1 font-mono text-[11px] text-neutral-500">
+            API Base URL: <span class="text-mint">https://api.rezicloud.my.id/v1</span>
+          </p>
+        </div>
+
+        <div class="md:col-span-2">
+          <h4 class="font-mono text-[11px] uppercase tracking-wider text-neutral-400">Produk</h4>
+          <ul class="mt-3 space-y-2 text-xs text-neutral-300">
+            <li><a href="#models" class="transition hover:text-mint">Daftar 9 Model</a></li>
+            <li><a href="#pricing" class="transition hover:text-mint">Paket Top-Up</a></li>
+            <li><a href="#quickstart" class="transition hover:text-mint">Dokumentasi API</a></li>
+            <li><button type="button" onclick="openModelsJsonModal()" class="transition hover:text-mint">/v1/models (JSON)</button></li>
+          </ul>
+        </div>
+
+        <div class="md:col-span-3">
+          <h4 class="font-mono text-[11px] uppercase tracking-wider text-neutral-400">Support Langsung</h4>
+          <ul class="mt-3 space-y-2 text-xs text-neutral-300">
+            <li>
+              <a href="https://wa.me/6281234567890?text=Halo%20ReziCloud%2C%20saya%20ingin%20tanya%20top-up%20API." target="_blank" rel="noopener noreferrer" class="transition hover:text-mint">
+                WhatsApp Support (ganti nomor)
+              </a>
+            </li>
+            <li>
+              <a href="https://discord.com" target="_blank" rel="noopener noreferrer" class="transition hover:text-mint">
+                Komunitas Discord (ganti invite)
+              </a>
+            </li>
+            <li class="text-neutral-500">Jam aktif verifikasi: 09.00–22.00 WITA</li>
+          </ul>
+        </div>
+
+        <div class="md:col-span-2">
+          <h4 class="font-mono text-[11px] uppercase tracking-wider text-neutral-400">Legal</h4>
+          <ul class="mt-3 space-y-2 text-xs text-neutral-300">
+            <li><button type="button" onclick="openTermsModal()" class="transition hover:text-mint">Syarat &amp; Ketentuan</button></li>
+            <li><button type="button" onclick="openTermsModal()" class="transition hover:text-mint">Kebijakan Refund</button></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/5 pt-6 text-[11px] text-neutral-500 sm:flex-row">
+        <span>© <span id="footerYear">2026</span> ReziCloud (<span class="font-mono text-neutral-400">rezicloud.my.id</span>). Tarif dapat disesuaikan mengikuti kurs &amp; penyedia upstream.</span>
+        <span class="font-mono">Built for Indonesian Developers</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       MODAL PEMESANAN TOP-UP (QRIS STATIS / TRANSFER)
+       ===================================================================== -->
+  <div id="orderModal" class="modal-backdrop fixed inset-0 z-[70] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+    <div class="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/15 bg-[#0c1112] p-6 shadow-2xl sm:p-7">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-mint">Top-Up Saldo MVP</p>
+          <h3 id="orderModalTitle" class="mt-1 font-display text-xl font-bold text-white">Pesan &amp; Aktivasi Saldo</h3>
+        </div>
+        <button type="button" onclick="closeOrderModal()" aria-label="Tutup modal" class="rounded-full border border-white/10 bg-white/5 p-2 text-neutral-400 hover:bg-white/10 hover:text-white">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
+        </button>
+      </div>
+
+      <!-- Pilihan Nominal -->
+      <div class="mt-5 grid grid-cols-3 gap-2">
+        <button type="button" data-amt="10000" class="modal-amt-btn rounded-xl border border-mint/50 bg-mint/15 py-2.5 font-mono text-xs font-semibold text-mint">Rp10.000</button>
+        <button type="button" data-amt="25000" class="modal-amt-btn rounded-xl border border-white/10 bg-white/5 py-2.5 font-mono text-xs text-neutral-300">Rp25.000</button>
+        <button type="button" data-amt="50000" class="modal-amt-btn rounded-xl border border-white/10 bg-white/5 py-2.5 font-mono text-xs text-neutral-300">Rp50.000</button>
+      </div>
+
+      <!-- Ilustrasi QRIS Preview SVG -->
+      <div class="mt-5 flex flex-col items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row">
+        <div class="flex h-32 w-32 shrink-0 items-center justify-center rounded-xl bg-white p-2">
+          <svg viewBox="0 0 100 100" class="h-full w-full" aria-label="Ilustrasi preview kode QRIS">
+            <rect x="6" y="6" width="26" height="26" fill="none" stroke="#111" stroke-width="5" />
+            <rect x="13" y="13" width="12" height="12" fill="#111" />
+            <rect x="68" y="6" width="26" height="26" fill="none" stroke="#111" stroke-width="5" />
+            <rect x="75" y="13" width="12" height="12" fill="#111" />
+            <rect x="6" y="68" width="26" height="26" fill="none" stroke="#111" stroke-width="5" />
+            <rect x="13" y="75" width="12" height="12" fill="#111" />
+            <rect x="40" y="8" width="6" height="6" fill="#111" />
+            <rect x="52" y="8" width="6" height="6" fill="#111" />
+            <rect x="40" y="20" width="18" height="6" fill="#111" />
+            <rect x="8" y="42" width="14" height="6" fill="#111" />
+            <rect x="30" y="40" width="8" height="8" fill="#111" />
+            <rect x="44" y="38" width="12" height="12" fill="#0d9488" />
+            <rect x="64" y="42" width="10" height="6" fill="#111" />
+            <rect x="80" y="42" width="14" height="6" fill="#111" />
+            <rect x="16" y="54" width="18" height="6" fill="#111" />
+            <rect x="42" y="56" width="14" height="8" fill="#111" />
+            <rect x="64" y="54" width="8" height="14" fill="#111" />
+            <rect x="78" y="58" width="14" height="6" fill="#111" />
+            <rect x="40" y="72" width="8" height="20" fill="#111" />
+            <rect x="54" y="74" width="14" height="6" fill="#111" />
+            <rect x="76" y="72" width="16" height="16" fill="#111" />
+            <rect x="80" y="76" width="8" height="8" fill="#fff" />
+            <rect x="54" y="86" width="18" height="6" fill="#111" />
+          </svg>
+        </div>
+        <div class="text-center text-xs sm:text-left">
+          <div class="font-semibold text-white">QRIS Statis (Preview MVP)</div>
+          <p class="mt-1 leading-relaxed text-neutral-400">
+            Ganti SVG ini dengan gambar QRIS asli milik Anda sebelum rilis. Pembayaran <strong id="modalSummaryAmt" class="text-mint">Rp10.000</strong> utuh masuk sebagai saldo.
+          </p>
+          <p class="mt-2 font-mono text-[10px] text-amberSoft">Estimasi aktivasi: 5–15 menit jam aktif</p>
+        </div>
+      </div>
+
+      <!-- Form Data Konfirmasi -->
+      <div class="mt-4 space-y-3">
+        <div>
+          <label for="orderName" class="mb-1 block text-xs text-neutral-300">Nama / Alias Developer</label>
+          <input id="orderName" type="text" placeholder="Contoh: Budi Santoso" class="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-sm text-white placeholder-neutral-600 outline-none focus:border-mint/50" />
+        </div>
+        <div>
+          <label for="orderContact" class="mb-1 block text-xs text-neutral-300">Email / Username Discord (untuk kirim API key)</label>
+          <input id="orderContact" type="text" placeholder="Contoh: budi@email.com / @budi" class="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-sm text-white placeholder-neutral-600 outline-none focus:border-mint/50" />
+        </div>
+      </div>
+
+      <div class="mt-5 flex flex-col gap-2.5 sm:flex-row">
+        <button type="button" id="copyOrderMsgBtn" class="btn-ghost flex-1 rounded-full py-3 text-xs font-medium">
+          Salin Format Konfirmasi
+        </button>
+        <button type="button" id="sendWaOrderBtn" class="btn-mint flex-1 rounded-full py-3 text-xs">
+          Kirim via WhatsApp →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL PREVIEW JSON /v1/models
+       ===================================================================== -->
+  <div id="modelsJsonModal" class="modal-backdrop fixed inset-0 z-[70] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modelsJsonTitle">
+    <div class="relative max-h-[88vh] w-full max-w-2xl overflow-hidden rounded-3xl border border-white/15 bg-[#0a0e0f] shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 px-6 py-4">
+        <div>
+          <p class="font-mono text-[10px] uppercase tracking-widest text-mint">GET /v1/models</p>
+          <h3 id="modelsJsonTitle" class="font-display text-lg font-bold text-white">Daftar 9 Model MVP (Format JSON)</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="copyModelsJsonBtn" class="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[11px] text-neutral-200 hover:border-mint/40 hover:text-mint">Salin JSON</button>
+          <button type="button" onclick="closeModelsJsonModal()" aria-label="Tutup modal" class="rounded-full border border-white/10 bg-white/5 p-2 text-neutral-400 hover:text-white">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+      </div>
+      <pre class="max-h-[68vh] overflow-auto p-5 font-mono text-[11.5px] leading-relaxed text-sage"><code id="modelsJsonOutput"></code></pre>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL SYARAT & KETENTUAN / REFUND
+       ===================================================================== -->
+  <div id="termsModal" class="modal-backdrop fixed inset-0 z-[70] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+    <div class="relative max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/15 bg-[#0c1112] p-6 shadow-2xl sm:p-7">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="font-mono text-[10px] uppercase tracking-widest text-sage">Ketentuan Layanan MVP</p>
+          <h3 id="termsTitle" class="mt-1 font-display text-xl font-bold text-white">Syarat, Ketentuan &amp; Refund</h3>
+        </div>
+        <button type="button" onclick="closeTermsModal()" aria-label="Tutup modal" class="rounded-full border border-white/10 bg-white/5 p-2 text-neutral-400 hover:text-white">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
+        </button>
+      </div>
+      <ul class="mt-5 space-y-3 text-xs leading-relaxed text-neutral-300">
+        <li><strong class="text-white">1. Sistem Saldo:</strong> Saldo prabayar tidak memiliki masa hangus dan dipotong sesuai pemakaian token aktual (<code class="font-mono text-mint">prompt_tokens</code> + <code class="font-mono text-mint">completion_tokens</code>).</li>
+        <li><strong class="text-white">2. Penyesuaian Tarif:</strong> Tarif per 1M token dapat diperbarui sewaktu-waktu mengikuti perubahan kurs USD/IDR atau tarif dari penyedia model upstream.</li>
+        <li><strong class="text-white">3. Kebijakan Refund:</strong> Saldo yang sudah diaktifkan bersifat non-refundable kecuali terjadi gangguan layanan permanen dari sisi ReziCloud. Sisa saldo yang belum terpakai akibat kendala tersebut dapat dikembalikan penuh melalui transfer lokal.</li>
+        <li><strong class="text-white">4. Larangan Penyalahgunaan:</strong> Dilarang menggunakan API untuk aktivitas ilegal, spam, atau upaya eksploitasi kuota. Pelanggaran dapat berujung penonaktifan API key.</li>
+        <li><strong class="text-white">5. Batas Teknis MVP:</strong> Mendukung panggilan non-streaming (<code class="font-mono text-mint">stream: false</code>) dengan batas <code class="font-mono text-mint">max_tokens: 2048</code> dan rate limit yang menjaga kestabilan bersama.</li>
+      </ul>
+      <button type="button" onclick="closeTermsModal()" class="btn-mint mt-6 w-full rounded-full py-2.5 text-xs">Saya Mengerti</button>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Mengambang (pengganti alert()) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-5 left-1/2 z-[80] -translate-x-1/2 translate-y-4 rounded-full border border-mint/40 bg-[#0b1514]/95 px-5 py-2.5 font-mono text-xs text-mint opacity-0 shadow-2xl backdrop-blur-md transition-all duration-300"
+  >
+    Disalin!
+  </div>
+
+  <!-- =====================================================================
+       JAVASCRIPT: DATA MODEL, KALKULATOR, ANIMASI KANVAS, SVG & INTERAKSI
+       ===================================================================== -->
+  <script>
+    // Konfigurasi utama — selaras dengan Cloudflare Workers ReziCloud (margin jual 30%)
+    const CONFIG = {
+      USD_TO_IDR: 18487,
+      MARKUP_MULTIPLIER: 1.30,
+      WEBSITE_URL: 'https://rezicloud.my.id',
+      BASE_URL: 'https://api.rezicloud.my.id/v1',
+      WHATSAPP_NUMBER: '6281234567890', // Ganti dengan nomor WhatsApp Anda
+      DEFAULT_PROMPT_TOKENS: 1000,
+      DEFAULT_COMPLETION_TOKENS: 500,
+    };
+
+    // 9 Model MVP (tarif dasar USD per 1M token, harga jual otomatis * MARKUP_MULTIPLIER 1.30)
+    const MODELS = [
+      {
+        id: 'nvidia/nemotron-3.5-lightning',
+        name: 'Nemotron 3.5 Lightning',
+        provider: 'NVIDIA',
+        category: 'termurah',
+        badge: 'Termurah · 60 RPM',
+        ctx: '262K',
+        inputPer1M: 0.045,
+        outputPer1M: 0.165,
+        color: '#64e8c4',
+        note: 'Super hemat untuk bot & volume tinggi.',
+      },
+      {
+        id: 'tencent/hy4-flash',
+        name: 'Hy4 Flash',
+        provider: 'Tencent',
+        category: 'termurah',
+        badge: 'Hemat',
+        ctx: '524K',
+        inputPer1M: 0.07,
+        outputPer1M: 0.281,
+        color: '#7ed9a9',
+        note: 'Ringan dengan konteks panjang.',
+      },
+      {
+        id: 'openai/gpt-6-luna',
+        name: 'GPT-6 Luna',
+        provider: 'OpenAI',
+        category: 'termurah',
+        badge: 'Populer',
+        ctx: '1.05M',
+        inputPer1M: 0.075,
+        outputPer1M: 0.375,
+        color: '#b9cc78',
+        note: 'Konteks 1M token, irit & serba bisa.',
+      },
+      {
+        id: 'z-ai/glm-5.3-flash',
+        name: 'GLM-5.3-Flash',
+        provider: 'Z.ai',
+        category: 'termurah',
+        badge: 'Konteks Besar',
+        ctx: '1.05M',
+        inputPer1M: 0.1125,
+        outputPer1M: 0.375,
+        color: '#d8b46e',
+        note: 'Cocok untuk dokumen panjang.',
+      },
+      {
+        id: 'meta/llama-4-maverick',
+        name: 'Llama 4 Maverick',
+        provider: 'Meta',
+        category: 'seimbang',
+        badge: 'Seimbang',
+        ctx: '1.05M',
+        inputPer1M: 0.1875,
+        outputPer1M: 0.75,
+        color: '#60a5fa',
+        note: 'Open-weight multimodal dari Meta.',
+      },
+      {
+        id: 'openai/gpt-5.4-nano',
+        name: 'GPT-5.4 Nano',
+        provider: 'OpenAI',
+        category: 'seimbang',
+        badge: 'Presisi',
+        ctx: '400K',
+        inputPer1M: 0.15,
+        outputPer1M: 0.9375,
+        color: '#5eead4',
+        note: 'Rapi untuk ekstraksi & klasifikasi.',
+      },
+      {
+        id: 'deepseek/deepseek-v4.1-flash-1017',
+        name: 'DeepSeek V4.1 Flash',
+        provider: 'DeepSeek',
+        category: 'seimbang',
+        badge: 'Coding · 60 RPM',
+        ctx: '1.05M',
+        inputPer1M: 0.225,
+        outputPer1M: 0.9,
+        color: '#818cf8',
+        note: 'Andalan coding & debugging.',
+      },
+      {
+        id: 'meta/llama-3.3-70b-instruct',
+        name: 'Llama 3.3 70B',
+        provider: 'Meta',
+        category: 'cerdas',
+        badge: 'Open-Weight',
+        ctx: '131K',
+        inputPer1M: 0.5325,
+        outputPer1M: 0.5325,
+        color: '#c084fc',
+        note: 'Tarif input/output seimbang.',
+      },
+      {
+        id: 'mistralai/mistral-large-3',
+        name: 'Mistral Large 3',
+        provider: 'Mistral',
+        category: 'cerdas',
+        badge: 'Reasoning',
+        ctx: '256K',
+        inputPer1M: 0.375,
+        outputPer1M: 1.125,
+        color: '#e08b6f',
+        note: 'Penalaran kompleks & multibahasa.',
+      },
+    ];
+
+    const FAQS = [
+      {
+        q: 'Apakah saldo yang sudah saya top-up bisa hangus?',
+        a: 'Tidak. Saldo ReziCloud bersifat Pay-As-You-Go tanpa masa aktif bulanan. Selama Anda tidak melanggar ketentuan penggunaan, sisa saldo Rp10.000 maupun Rp50.000 akan tetap tersimpan dan bisa digunakan kapan saja.',
+      },
+      {
+        q: 'Kenapa biaya setiap request bisa berbeda-beda?',
+        a: 'Biaya dipotong berdasarkan jumlah token aktual yang dikirim dan diterima (<code>prompt_tokens</code> + <code>completion_tokens</code>) dikalikan tarif model yang dipilih. Angka "estimasi per request" di halaman ini memakai asumsi 1.000 input + 500 output token agar mudah dibandingkan—jika prompt Anda lebih pendek, biayanya lebih murah; jika lebih panjang, otomatis menyesuaikan.',
+      },
+      {
+        q: 'Apakah saat ini mendukung mode streaming (stream: true)?',
+        a: 'Pada tahap MVP, endpoint <code>POST /v1/chat/completions</code> melayani mode non-streaming (<code>stream: false</code>) agar setiap respons selalu membawa field <code>usage</code> yang akurat untuk pemotongan saldo. Dukungan streaming akan hadir pada pembaruan berikutnya.',
+      },
+      {
+        q: 'Bagaimana cara mengecek sisa saldo dan biaya per panggilan?',
+        a: 'Anda dapat memanggil <code>GET /v1/balance</code> dengan header <code>Authorization: Bearer API_KEY</code> kapan saja. Selain itu, setiap respons chat juga menyertakan header <code>X-ReziCloud-Cost-IDR</code>, <code>X-ReziCloud-Balance-IDR</code>, serta objek JSON <code>rezicloud_billing</code>.',
+      },
+      {
+        q: 'Apakah ada batas kecepatan (rate limit) atau batas token?',
+        a: 'Ya, demi menjaga kestabilan bersama pada tahap MVP, setiap request dibatasi maksimal <code>max_tokens: 2048</code>. Dua model (<code>nemotron-3.5-lightning</code> dan <code>deepseek-v4.1-flash-1017</code>) memiliki catatan kapasitas hingga 60 RPM per user, sedangkan model lainnya mengikuti kuota gabungan wajar harian.',
+      },
+      {
+        q: 'Apakah harga token bisa berubah jika kurs USD bergerak?',
+        a: 'Ya. Saat ini seluruh harga Rupiah dihitung menggunakan kurs acuan Rp18.487/USD. Jika terjadi perubahan kurs signifikan atau pembaruan tarif dari penyedia model upstream, kami akan menyesuaikan tabel harga di halaman ini dan endpoint <code>GET /v1/models</code> secara transparan.',
+      },
+    ];
+
+    const HERO_SNIPPET = `from openai import OpenAI
+
+client = OpenAI(
+    base_url="${CONFIG.BASE_URL}",
+    api_key="rzc-api-key-anda",
+)
+res = client.chat.completions.create(
+    model="openai/gpt-6-luna",
+    messages=[{"role": "user", "content": "Halo!"}]
+)`;
+
+    // State UI interaktif
+    const state = {
+      currency: 'IDR',
+      filter: 'all',
+      search: '',
+      activeRouteId: 'openai/gpt-6-luna',
+      pricingPreviewModel: 'openai/gpt-6-luna',
+      codeLang: 'curl',
+      codeModel: 'openai/gpt-6-luna',
+      orderAmount: 10000,
+    };
+
+    // Helper perhitungan harga jual akurat
+    function getSellPer1MUsd(model) {
+      return {
+        input: model.inputPer1M * CONFIG.MARKUP_MULTIPLIER,
+        output: model.outputPer1M * CONFIG.MARKUP_MULTIPLIER,
+      };
+    }
+
+    function getSellPer1MIdr(model) {
+      const usd = getSellPer1MUsd(model);
+      return {
+        input: usd.input * CONFIG.USD_TO_IDR,
+        output: usd.output * CONFIG.USD_TO_IDR,
+      };
+    }
+
+    function getReqCost(model, promptTokens = CONFIG.DEFAULT_PROMPT_TOKENS, completionTokens = CONFIG.DEFAULT_COMPLETION_TOKENS) {
+      const usd =
+        ((promptTokens * model.inputPer1M + completionTokens * model.outputPer1M) / 1_000_000) *
+        CONFIG.MARKUP_MULTIPLIER;
+      return { usd, idr: usd * CONFIG.USD_TO_IDR };
+    }
+
+    // Format angka Indonesia rapi
+    function fmtIdr(val, decimals = 0) {
+      return 'Rp' + Number(val).toLocaleString('id-ID', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    }
+
+    function fmtUsd(val, decimals = 4) {
+      return '$' + Number(val).toFixed(decimals);
+    }
+
+    function fmtNum(val) {
+      return Math.floor(val).toLocaleString('id-ID');
+    }
+
+    // Toast notification helper (tanpa alert())
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    // Clipboard copy yang aman di iFrame memakai execCommand('copy')
+    function copyText(text, successMsg = 'Berhasil disalin!') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast(successMsg);
+        } else {
+          showToast('Tekan Ctrl+C untuk menyalin.');
+        }
+      } catch (err) {
+        console.error('Gagal menyalin:', err);
+        showToast('Tidak dapat menyalin otomatis.');
+      }
+    }
+
+    // =====================================================================
+    // 1. HERO RIBBON AURORA CANVAS (Adaptasi visual signature screenshot)
+    // =====================================================================
+    function initHeroCanvas() {
+      const canvas = document.getElementById('heroRibbonCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let pointerX = 0.5;
+      let pointerY = 0.5;
+      let targetX = 0.5;
+      let targetY = 0.5;
+
+      // 10 pita diagonal bernuansa olive, amber, emerald-mint, slate-teal, indigo & copper
+      const ribbons = [
+        { base: -0.05, width: 0.085, amp: 24, speed: 0.42, phase: 0.1, c1: 'rgba(62,40,86,0.0)', c2: 'rgba(130,68,94,0.42)', c3: 'rgba(204,132,74,0.18)' },
+        { base: 0.06, width: 0.095, amp: 28, speed: 0.38, phase: 1.0, c1: 'rgba(42,35,68,0.0)', c2: 'rgba(176,102,58,0.44)', c3: 'rgba(216,184,110,0.2)' },
+        { base: 0.18, width: 0.105, amp: 30, speed: 0.35, phase: 1.9, c1: 'rgba(26,56,52,0.0)', c2: 'rgba(196,178,94,0.34)', c3: 'rgba(94,234,212,0.22)' },
+        { base: 0.30, width: 0.115, amp: 32, speed: 0.44, phase: 2.7, c1: 'rgba(15,44,48,0.0)', c2: 'rgba(72,158,136,0.45)', c3: 'rgba(185,204,120,0.24)' },
+        { base: 0.43, width: 0.11, amp: 26, speed: 0.40, phase: 3.5, c1: 'rgba(24,42,64,0.0)', c2: 'rgba(64,136,158,0.36)', c3: 'rgba(100,232,196,0.28)' },
+        { base: 0.55, width: 0.095, amp: 28, speed: 0.34, phase: 4.2, c1: 'rgba(48,34,76,0.0)', c2: 'rgba(92,82,160,0.36)', c3: 'rgba(164,112,188,0.16)' },
+        { base: 0.67, width: 0.105, amp: 34, speed: 0.41, phase: 5.0, c1: 'rgba(54,30,44,0.0)', c2: 'rgba(168,86,74,0.38)', c3: 'rgba(218,162,92,0.18)' },
+        { base: 0.80, width: 0.09, amp: 24, speed: 0.37, phase: 5.8, c1: 'rgba(20,44,42,0.0)', c2: 'rgba(74,174,142,0.32)', c3: 'rgba(100,232,196,0.14)' },
+        { base: 0.92, width: 0.08, amp: 22, speed: 0.45, phase: 0.6, c1: 'rgba(32,36,68,0.0)', c2: 'rgba(110,92,166,0.28)', c3: 'rgba(94,234,212,0.12)' },
+      ];
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawFrame(t) {
+        const time = t * 0.001;
+        // Lerp halus menuju posisi mouse / sentuhan
+        pointerX += (targetX - pointerX) * 0.05;
+        pointerY += (targetY - pointerY) * 0.05;
+        const shiftX = (pointerX - 0.5) * 46;
+        const shiftY = (pointerY - 0.5) * 24;
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = '#070909';
+        ctx.fillRect(0, 0, width, height);
+
+        const steps = 28;
+        const curveSpan = Math.min(width * 0.42, 460);
+
+        ribbons.forEach((r, idx) => {
+          const rw = Math.max(46, width * r.width);
+          const xTop = width * r.base + shiftX * (0.4 + idx * 0.06);
+          const drift = Math.sin(time * r.speed + r.phase) * r.amp;
+
+          // Buat poligon pita melengkung halus (sisi kiri -> sisi kanan)
+          ctx.beginPath();
+          for (let s = 0; s <= steps; s++) {
+            const p = s / steps;
+            const y = p * (height + 100) - 50;
+            const arch = Math.pow(p, 1.45) * curveSpan * 0.72 + Math.sin(p * Math.PI + r.phase * 0.35 + time * 0.32) * 34;
+            const x = xTop + arch + drift * p + shiftY * p * 0.5;
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+
+          for (let s = steps; s >= 0; s--) {
+            const p = s / steps;
+            const y = p * (height + 100) - 50;
+            const taper = 0.65 + 0.55 * Math.sin(p * Math.PI);
+            const arch = Math.pow(p, 1.45) * curveSpan * 0.72 + Math.sin(p * Math.PI + r.phase * 0.35 + time * 0.32) * 34;
+            const x = xTop + arch + drift * p + shiftY * p * 0.5 + rw * taper;
+            ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+
+          const grad = ctx.createLinearGradient(xTop, 0, xTop + curveSpan * 0.8 + rw, height);
+          grad.addColorStop(0.0, r.c1);
+          grad.addColorStop(0.32, r.c2);
+          grad.addColorStop(0.68, r.c3);
+          grad.addColorStop(1.0, 'rgba(7,9,9,0.0)');
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          // Garis highlight specular ultra-halus di tepi pita
+          ctx.beginPath();
+          for (let s = 0; s <= steps; s++) {
+            const p = s / steps;
+            const y = p * (height + 100) - 50;
+            const arch = Math.pow(p, 1.45) * curveSpan * 0.72 + Math.sin(p * Math.PI + r.phase * 0.35 + time * 0.32) * 34;
+            const x = xTop + arch + drift * p + shiftY * p * 0.5;
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = 'rgba(255,255,255,0.055)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        // Partikel cahaya ambient sangat halus
+        for (let i = 0; i < 18; i++) {
+          const px = ((i * 173 + time * 8 * ((i % 3) + 1)) % (width + 60)) - 30;
+          const py = ((i * 97 + Math.sin(time * 0.5 + i) * 30) % height + height) % height;
+          const alpha = 0.08 + 0.1 * Math.sin(time * 1.1 + i * 1.7);
+          ctx.fillStyle = i % 2 === 0 ? `rgba(100,232,196,${alpha})` : `rgba(215,206,114,${alpha})`;
+          ctx.beginPath();
+          ctx.arc(px, py, (i % 3 === 0 ? 1.6 : 1.0), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Event listener mouse & touch parallax
+      window.addEventListener('mousemove', (e) => {
+        targetX = e.clientX / window.innerWidth;
+        targetY = e.clientY / window.innerHeight;
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches[0]) {
+          targetX = e.touches[0].clientX / window.innerWidth;
+          targetY = e.touches[0].clientY / window.innerHeight;
+        }
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        resize();
+        if (prefersReduced) drawFrame(0);
+      });
+
+      resize();
+      if (prefersReduced) {
+        drawFrame(0);
+      } else {
+        function animate(now) {
+          drawFrame(now);
+          requestAnimationFrame(animate);
+        }
+        requestAnimationFrame(animate);
+      }
+    }
+
+    // =====================================================================
+    // 2. ILUSTRASI ROUTING SVG INTERAKTIF
+    // =====================================================================
+    function renderRoutingDiagram() {
+      const routesG = document.getElementById('svgRoutes');
+      const nodesG = document.getElementById('svgModelNodes');
+      if (!routesG || !nodesG) return;
+
+      const ns = 'http://www.w3.org/2000/svg';
+      routesG.innerHTML = '';
+      nodesG.innerHTML = '';
+
+      MODELS.forEach((m, i) => {
+        const y = 26 + i * 36;
+        const isActive = m.id === state.activeRouteId;
+        const pathD = `M370 170 C425 170, 425 ${y}, 484 ${y}`;
+
+        // Jalur dasar
+        const basePath = document.createElementNS(ns, 'path');
+        basePath.setAttribute('d', pathD);
+        basePath.setAttribute('fill', 'none');
+        basePath.setAttribute('stroke', isActive ? m.color : 'rgba(255,255,255,0.08)');
+        basePath.setAttribute('stroke-width', isActive ? '2.2' : '1.1');
+        basePath.setAttribute('stroke-opacity', isActive ? '0.9' : '1');
+        routesG.appendChild(basePath);
+
+        // Jalur animasi cahaya pada node aktif
+        if (isActive) {
+          const animPath = document.createElementNS(ns, 'path');
+          animPath.setAttribute('d', pathD);
+          animPath.setAttribute('fill', 'none');
+          animPath.setAttribute('stroke', '#ffffff');
+          animPath.setAttribute('stroke-width', '2.2');
+          animPath.setAttribute('class', 'flow-path-fast');
+          animPath.setAttribute('filter', 'url(#glowSoft)');
+          routesG.appendChild(animPath);
+        }
+
+        // Node model kanan (bisa diklik/tap)
+        const g = document.createElementNS(ns, 'g');
+        g.setAttribute('transform', `translate(484, ${y - 13})`);
+        g.style.cursor = 'pointer';
+        g.addEventListener('click', () => {
+          state.activeRouteId = m.id;
+          renderRoutingDiagram();
+          updateRoutePanel();
+        });
+
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('width', '172');
+        rect.setAttribute('height', '26');
+        rect.setAttribute('rx', '8');
+        rect.setAttribute('fill', isActive ? 'rgba(20, 34, 32, 0.96)' : '#0c1011');
+        rect.setAttribute('stroke', isActive ? m.color : 'rgba(255,255,255,0.12)');
+        rect.setAttribute('stroke-width', isActive ? '1.5' : '1');
+        g.appendChild(rect);
+
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', '12');
+        dot.setAttribute('cy', '13');
+        dot.setAttribute('r', isActive ? '4' : '3');
+        dot.setAttribute('fill', m.color);
+        g.appendChild(dot);
+
+        const text = document.createElementNS(ns, 'text');
+        text.setAttribute('x', '23');
+        text.setAttribute('y', '16.5');
+        text.setAttribute('fill', isActive ? '#ffffff' : '#b7c0c2');
+        text.setAttribute('font-family', 'Inter, sans-serif');
+        text.setAttribute('font-size', '10.2');
+        text.setAttribute('font-weight', isActive ? '600' : '400');
+        text.textContent = m.name;
+        g.appendChild(text);
+
+        nodesG.appendChild(g);
+      });
+    }
+
+    function updateRoutePanel() {
+      const m = MODELS.find((x) => x.id === state.activeRouteId) || MODELS[2];
+      const cost = getReqCost(m);
+      const startBalance = 10000;
+      const remain = Math.max(0, startBalance - cost.idr);
+
+      document.getElementById('routeBadge').textContent = m.badge;
+      document.getElementById('routeModelName').textContent = m.name;
+      document.getElementById('routeModelId').textContent = m.id;
+      document.getElementById('routeReqCost').textContent =
+        state.currency === 'IDR' ? fmtIdr(cost.idr, 2) : fmtUsd(cost.usd, 6);
+      document.getElementById('routeCtx').textContent = `${m.ctx} token`;
+
+      const jsonSample = {
+        model: m.id,
+        prompt_tokens: 1000,
+        completion_tokens: 500,
+        cost_idr: Number(cost.idr.toFixed(4)),
+        remaining_balance_idr: Number(remain.toFixed(4)),
+      };
+      document.getElementById('routeJsonPreview').textContent = JSON.stringify(jsonSample, null, 2);
+    }
+
+    // =====================================================================
+    // 3. TABEL MODEL & KARTU MOBILE
+    // =====================================================================
+    function getFilteredModels() {
+      return MODELS.filter((m) => {
+        const matchCat = state.filter === 'all' || m.category === state.filter;
+        const q = state.search.trim().toLowerCase();
+        const matchSearch =
+          !q ||
+          m.name.toLowerCase().includes(q) ||
+          m.id.toLowerCase().includes(q) ||
+          m.provider.toLowerCase().includes(q);
+        return matchCat && matchSearch;
+      });
+    }
+
+    function getCategoryPillClass(cat) {
+      if (cat === 'termurah') return 'border-mint/30 bg-mint/10 text-mint';
+      if (cat === 'seimbang') return 'border-indigo-400/30 bg-indigo-400/10 text-indigo-300';
+      return 'border-amberSoft/30 bg-amberSoft/10 text-amberSoft';
+    }
+
+    function renderModels() {
+      const list = getFilteredModels();
+      const tbody = document.getElementById('modelsTableBody');
+      const mobileGrid = document.getElementById('modelsMobileGrid');
+      if (!tbody || !mobileGrid) return;
+
+      tbody.innerHTML = '';
+      mobileGrid.innerHTML = '';
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-sm text-neutral-500">Tidak ada model yang cocok dengan pencarian Anda.</td></tr>`;
+        mobileGrid.innerHTML = `<div class="rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-sm text-neutral-500">Tidak ada model yang cocok.</div>`;
+        return;
+      }
+
+      list.forEach((m) => {
+        const pIdr = getSellPer1MIdr(m);
+        const pUsd = getSellPer1MUsd(m);
+        const req = getReqCost(m);
+        const reqPer10k = Math.floor(10000 / req.idr);
+
+        const inText = state.currency === 'IDR' ? fmtIdr(pIdr.input, 0) : fmtUsd(pUsd.input, 4);
+        const outText = state.currency === 'IDR' ? fmtIdr(pIdr.output, 0) : fmtUsd(pUsd.output, 4);
+        const reqText = state.currency === 'IDR' ? fmtIdr(req.idr, 2) : fmtUsd(req.usd, 6);
+
+        // Baris desktop
+        const tr = document.createElement('tr');
+        tr.className = 'group cursor-pointer transition hover:bg-mint/[0.04]';
+        tr.innerHTML = `
+          <td class="px-5 py-4">
+            <div class="flex items-center gap-2.5">
+              <span class="h-2 w-2 rounded-full" style="background:${m.color}"></span>
+              <div>
+                <div class="font-semibold text-white group-hover:text-mint transition">${m.name}</div>
+                <div class="mt-0.5 flex items-center gap-1.5">
+                  <code class="font-mono text-[11px] text-neutral-400">${m.id}</code>
+                  <button
+                    type="button"
+                    data-copy-id="${m.id}"
+                    class="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-neutral-400 transition hover:border-mint/50 hover:text-mint"
+                    title="Salin ID model"
+                  >copy</button>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4">
+            <span class="inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${getCategoryPillClass(m.category)}">${m.badge}</span>
+            <div class="mt-1 font-mono text-[10px] text-neutral-500">Ctx ${m.ctx}</div>
+          </td>
+          <td class="px-4 py-4 text-right font-mono text-xs text-neutral-200">${inText}</td>
+          <td class="px-4 py-4 text-right font-mono text-xs text-neutral-200">${outText}</td>
+          <td class="px-4 py-4 text-right font-mono text-xs font-semibold text-mint">${reqText}</td>
+          <td class="px-5 py-4 text-right font-mono text-xs font-semibold text-white">~${fmtNum(reqPer10k)} req</td>
+        `;
+        tr.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-copy-id]');
+          if (btn) {
+            e.stopPropagation();
+            copyText(m.id, `ID "${m.id}" disalin!`);
+            return;
+          }
+          selectModelEverywhere(m.id);
+          document.getElementById('calcModelSelect').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        tbody.appendChild(tr);
+
+        // Kartu mobile
+        const card = document.createElement('article');
+        card.className = 'rounded-2xl border border-white/10 bg-[#0c1011]/90 p-4';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full" style="background:${m.color}"></span>
+                <h3 class="font-semibold text-white">${m.name}</h3>
+              </div>
+              <div class="mt-1 flex items-center gap-1.5">
+                <code class="break-all font-mono text-[11px] text-neutral-400">${m.id}</code>
+                <button type="button" data-copy-id="${m.id}" class="shrink-0 rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">copy</button>
+              </div>
+            </div>
+            <span class="shrink-0 rounded-full border px-2 py-0.5 font-mono text-[9.5px] ${getCategoryPillClass(m.category)}">${m.badge}</span>
+          </div>
+          <div class="mt-3 grid grid-cols-2 gap-2 font-mono text-xs">
+            <div class="rounded-xl bg-white/[0.03] p-2.5">
+              <div class="text-[10px] text-neutral-500">Input / 1M</div>
+              <div class="mt-0.5 text-neutral-200">${inText}</div>
+            </div>
+            <div class="rounded-xl bg-white/[0.03] p-2.5">
+              <div class="text-[10px] text-neutral-500">Output / 1M</div>
+              <div class="mt-0.5 text-neutral-200">${outText}</div>
+            </div>
+            <div class="rounded-xl bg-mint/[0.06] p-2.5">
+              <div class="text-[10px] text-neutral-400">Est. / Req*</div>
+              <div class="mt-0.5 font-semibold text-mint">${reqText}</div>
+            </div>
+            <div class="rounded-xl bg-white/[0.03] p-2.5">
+              <div class="text-[10px] text-neutral-500">Rp10.000 ≈</div>
+              <div class="mt-0.5 font-semibold text-white">~${fmtNum(reqPer10k)} req</div>
+            </div>
+          </div>
+        `;
+        card.querySelector('[data-copy-id]').addEventListener('click', () => {
+          copyText(m.id, `ID "${m.id}" disalin!`);
+        });
+        mobileGrid.appendChild(card);
+      });
+    }
+
+    function selectModelEverywhere(id) {
+      document.getElementById('calcModelSelect').value = id;
+      state.activeRouteId = id;
+      renderRoutingDiagram();
+      updateRoutePanel();
+      updateCalculator();
+      showToast(`Model "${id}" dipilih di kalkulator.`);
+    }
+
+    // =====================================================================
+    // 4. KALKULATOR TOKEN & EFISIENSI
+    // =====================================================================
+    function initCalculator() {
+      const sel = document.getElementById('calcModelSelect');
+      const codeSel = document.getElementById('codeModelSelect');
+      MODELS.forEach((m) => {
+        const opt1 = new Option(`${m.name} (${m.provider})`, m.id);
+        const opt2 = new Option(m.id, m.id);
+        sel.add(opt1);
+        codeSel.add(opt2);
+      });
+      sel.value = 'openai/gpt-6-luna';
+      codeSel.value = 'openai/gpt-6-luna';
+
+      ['calcModelSelect', 'calcInSlider', 'calcOutSlider', 'calcTopupSlider'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', updateCalculator);
+      });
+
+      updateCalculator();
+    }
+
+    function updateCalculator() {
+      const id = document.getElementById('calcModelSelect').value;
+      const inTok = Number(document.getElementById('calcInSlider').value);
+      const outTok = Number(document.getElementById('calcOutSlider').value);
+      const topup = Number(document.getElementById('calcTopupSlider').value);
+
+      const m = MODELS.find((x) => x.id === id) || MODELS[2];
+      const cost = getReqCost(m, inTok, outTok);
+      const totalReqs = Math.floor(topup / cost.idr);
+
+      const cheapest = MODELS[0];
+      const cheapestReqs = Math.floor(topup / getReqCost(cheapest, inTok, outTok).idr);
+      const efficiencyPct = Math.min(100, (totalReqs / Math.max(1, cheapestReqs)) * 100);
+
+      document.getElementById('calcInVal').textContent = `${inTok.toLocaleString('id-ID')} token`;
+      document.getElementById('calcOutVal').textContent = `${outTok.toLocaleString('id-ID')} token`;
+      document.getElementById('calcTopupVal').textContent = fmtIdr(topup, 0);
+      document.getElementById('calcReqCostIdr').textContent = fmtIdr(cost.idr, 2);
+      document.getElementById('calcReqCostUsd').textContent = fmtUsd(cost.usd, 6);
+      document.getElementById('calcTotalReqs').textContent = `${totalReqs.toLocaleString('id-ID')} req`;
+      document.getElementById('calcSubTopup').textContent = `dari saldo ${fmtIdr(topup, 0)}`;
+      document.getElementById('calcEfficiencyLabel').textContent =
+        m.id === cheapest.id
+          ? 'Paling hemat (100%)'
+          : `${efficiencyPct.toFixed(1).replace('.', ',')}% kapasitas vs Nemotron`;
+
+      // Render 3 bar pembanding
+      const compareIds = ['nvidia/nemotron-3.5-lightning', m.id, 'mistralai/mistral-large-3'];
+      const uniqueIds = [...new Set(compareIds)];
+      const barsEl = document.getElementById('calcBars');
+      barsEl.innerHTML = '';
+
+      uniqueIds.forEach((cid) => {
+        const cm = MODELS.find((x) => x.id === cid);
+        const creqs = Math.floor(topup / getReqCost(cm, inTok, outTok).idr);
+        const pct = Math.max(4, Math.min(100, (creqs / Math.max(1, cheapestReqs)) * 100));
+        const isCurrent = cm.id === m.id;
+        barsEl.innerHTML += `
+          <div>
+            <div class="mb-1 flex justify-between font-mono text-[10.5px]">
+              <span class="${isCurrent ? 'font-semibold text-white' : 'text-neutral-400'}">${cm.name}</span>
+              <span class="${isCurrent ? 'text-mint' : 'text-neutral-400'}">${creqs.toLocaleString('id-ID')} req</span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${isCurrent ? cm.color : 'rgba(255,255,255,0.22)'}"></div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    // =====================================================================
+    // 5. UPDATE PREVIEW KARTU TOP-UP
+    // =====================================================================
+    function updatePricingCards() {
+      const m = MODELS.find((x) => x.id === state.pricingPreviewModel) || MODELS[2];
+      const cost = getReqCost(m);
+      document.getElementById('pkgReq10').textContent = `~${fmtNum(10000 / cost.idr)} req`;
+      document.getElementById('pkgReq25').textContent = `~${fmtNum(25000 / cost.idr)} req`;
+      document.getElementById('pkgReq50').textContent = `~${fmtNum(50000 / cost.idr)} req`;
+      document.querySelectorAll('.pkg-model-label').forEach((el) => {
+        el.textContent = `di model ${m.name}`;
+      });
+      document.querySelectorAll('.pmodel-btn').forEach((btn) => {
+        const active = btn.dataset.pmodel === m.id;
+        btn.className = active
+          ? 'pmodel-btn rounded-xl bg-mint/15 px-3 py-1.5 text-xs font-medium text-mint transition'
+          : 'pmodel-btn rounded-xl px-3 py-1.5 text-xs text-neutral-300 transition hover:bg-white/10';
+      });
+    }
+
+    // =====================================================================
+    // 6. QUICKSTART CODE TABS & SIMULATOR
+    // =====================================================================
+    function getCodeSnippet(lang, modelId) {
+      if (lang === 'curl') {
+        return `curl -X POST ${CONFIG.BASE_URL}/chat/completions \\
+  -H "Authorization: Bearer rzc-api-key-anda" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${modelId}",
+    "stream": false,
+    "max_tokens": 500,
+    "messages": [
+      { "role": "user", "content": "Ringkas manfaat Pay-As-You-Go dalam 2 kalimat." }
+    ]
+  }'`;
+      }
+      if (lang === 'python') {
+        return `from openai import OpenAI
+
+client = OpenAI(
+    base_url="${CONFIG.BASE_URL}",
+    api_key="rzc-api-key-anda",
+)
+
+response = client.chat.completions.create(
+    model="${modelId}",
+    stream=False,
+    max_tokens=500,
+    messages=[
+        {"role": "user", "content": "Buatkan fungsi Fibonacci di Python."}
+    ],
+)
+
+print(response.choices[0].message.content)`;
+      }
+      if (lang === 'js') {
+        return `const res = await fetch("${CONFIG.BASE_URL}/chat/completions", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer rzc-api-key-anda",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    model: "${modelId}",
+    stream: false,
+    max_tokens: 500,
+    messages: [{ role: "user", content: "Halo dari Node.js!" }],
+  }),
+});
+
+const data = await res.json();
+console.log(data.choices[0].message.content);
+console.log("Biaya:", res.headers.get("X-ReziCloud-Cost-IDR"), "IDR");`;
+      }
+      return `curl ${CONFIG.BASE_URL}/balance \\
+  -H "Authorization: Bearer rzc-api-key-anda"
+
+# Contoh respons:
+# {
+#   "name": "User Pertama",
+#   "balance_idr": 9936.9131,
+#   "usd_to_idr": 18487
+# }`;
+    }
+
+    function renderCodeSnippet() {
+      document.getElementById('codeDisplay').textContent = getCodeSnippet(state.codeLang, state.codeModel);
+      document.querySelectorAll('.lang-tab').forEach((btn) => {
+        const active = btn.dataset.lang === state.codeLang;
+        btn.className = active
+          ? 'lang-tab rounded-lg bg-mint/15 px-3 py-1.5 font-mono text-xs font-medium text-mint'
+          : 'lang-tab rounded-lg px-3 py-1.5 font-mono text-xs text-neutral-400 hover:bg-white/5 hover:text-white';
+      });
+    }
+
+    function runSimulatedRequest() {
+      const m = MODELS.find((x) => x.id === state.codeModel) || MODELS[2];
+      const promptTok = 48;
+      const compTok = 112;
+      const cost = getReqCost(m, promptTok, compTok);
+      const wrap = document.getElementById('simOutputWrap');
+      const out = document.getElementById('simOutputText');
+      const lat = document.getElementById('simLatency');
+
+      wrap.classList.remove('hidden');
+      lat.textContent = 'menghubungkan...';
+      out.textContent = '// Mengirim request ke ReziCloud...';
+
+      setTimeout(() => {
+        const ms = 240 + Math.floor(Math.random() * 290);
+        lat.textContent = `${ms} ms · HTTP 200 OK`;
+        const payload = {
+          id: 'chatcmpl-rzc-' + Math.random().toString(36).slice(2, 8),
+          model: m.id,
+          choices: [
+            {
+              index: 0,
+              message: {
+                role: 'assistant',
+                content: 'Pay-As-You-Go membuat Anda hanya membayar token yang benar-benar terpakai tanpa biaya langganan bulanan.',
+              },
+              finish_reason: 'stop',
+            },
+          ],
+          usage: {
+            prompt_tokens: promptTok,
+            completion_tokens: compTok,
+            total_tokens: promptTok + compTok,
+          },
+          rezicloud_billing: {
+            prompt_tokens: promptTok,
+            completion_tokens: compTok,
+            cost_idr: Number(cost.idr.toFixed(4)),
+            remaining_balance_idr: Number((10000 - cost.idr).toFixed(4)),
+          },
+        };
+        out.textContent = JSON.stringify(payload, null, 2);
+      }, 360);
+    }
+
+    // =====================================================================
+    // 7. FAQ ACCORDION
+    // =====================================================================
+    function renderFaqs() {
+      const list = document.getElementById('faqList');
+      list.innerHTML = '';
+      FAQS.forEach((f, idx) => {
+        const item = document.createElement('div');
+        item.className = 'faq-item overflow-hidden rounded-2xl border border-white/10 bg-[#0b0f10]/85 transition hover:border-white/20';
+        item.setAttribute('data-open', idx === 0 ? 'true' : 'false');
+        item.innerHTML = `
+          <button type="button" class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6">
+            <span class="text-sm font-semibold text-white">${f.q}</span>
+            <svg class="faq-chevron h-4 w-4 shrink-0 text-mint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div class="faq-content">
+            <div class="faq-inner">
+              <p class="border-t border-white/5 px-5 pb-5 pt-3 text-sm leading-relaxed text-neutral-400 sm:px-6">${f.a}</p>
+            </div>
+          </div>
+        `;
+        item.querySelector('button').addEventListener('click', () => {
+          const open = item.getAttribute('data-open') === 'true';
+          item.setAttribute('data-open', open ? 'false' : 'true');
+        });
+        list.appendChild(item);
+      });
+    }
+
+    // =====================================================================
+    // 8. MODAL CONTROLS (TOP-UP, /v1/models JSON, SYARAT & KETENTUAN)
+    // =====================================================================
+    function setModalOrderAmount(amt) {
+      state.orderAmount = amt;
+      document.getElementById('modalSummaryAmt').textContent = fmtIdr(amt, 0);
+      document.querySelectorAll('.modal-amt-btn').forEach((btn) => {
+        const active = Number(btn.dataset.amt) === amt;
+        btn.className = active
+          ? 'modal-amt-btn rounded-xl border border-mint/50 bg-mint/15 py-2.5 font-mono text-xs font-semibold text-mint'
+          : 'modal-amt-btn rounded-xl border border-white/10 bg-white/5 py-2.5 font-mono text-xs text-neutral-300';
+      });
+    }
+
+    function openOrderModal(amount = 10000) {
+      setModalOrderAmount(amount);
+      const modal = document.getElementById('orderModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeOrderModal() {
+      const modal = document.getElementById('orderModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function buildOrderMessage() {
+      const name = document.getElementById('orderName').value.trim() || '(isi nama)';
+      const contact = document.getElementById('orderContact').value.trim() || '(isi email/Discord)';
+      return `Halo ReziCloud, saya ingin top-up saldo API:\n- Nominal: ${fmtIdr(state.orderAmount, 0)}\n- Nama: ${name}\n- Email/Discord: ${contact}\n\nSaya lampirkan bukti transfer/QRIS.`;
+    }
+
+    function openModelsJsonModal() {
+      const payload = {
+        object: 'list',
+        usd_to_idr: CONFIG.USD_TO_IDR,
+        data: MODELS.map((m) => {
+          const p = getSellPer1MIdr(m);
+          return {
+            id: m.id,
+            object: 'model',
+            provider: m.provider,
+            context_window: m.ctx,
+            pricing_idr_per_1m: {
+              input: Math.round(p.input),
+              output: Math.round(p.output),
+            },
+          };
+        }),
+      };
+      document.getElementById('modelsJsonOutput').textContent = JSON.stringify(payload, null, 2);
+      const modal = document.getElementById('modelsJsonModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModelsJsonModal() {
+      const modal = document.getElementById('modelsJsonModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function openTermsModal() {
+      const modal = document.getElementById('termsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeTermsModal() {
+      const modal = document.getElementById('termsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function closeMobileDrawer() {
+      document.getElementById('mobileDrawer').classList.add('hidden');
+      document.getElementById('mobileDrawer').classList.remove('flex');
+    }
+
+    // =====================================================================
+    // 9. INISIALISASI GLOBAL & EFEK MIKRO INTERAKTIF
+    // =====================================================================
+    function updateCurrencyButtons() {
+      document.querySelectorAll('.currency-btn').forEach((btn) => {
+        const active = btn.dataset.currency === state.currency;
+        btn.className = active
+          ? 'currency-btn rounded-full bg-mint px-2.5 py-1 font-medium text-[#061411] transition'
+          : 'currency-btn rounded-full px-2.5 py-1 font-medium text-neutral-400 transition hover:text-white';
+      });
+    }
+
+    window.addEventListener('load', () => {
+      // Footer year
+      document.getElementById('footerYear').textContent = new Date().getFullYear();
+
+      // Mulai animasi kanvas pita aurora hero
+      initHeroCanvas();
+
+      // Render konten dinamis
+      updateCurrencyButtons();
+      initCalculator();
+      renderModels();
+      renderRoutingDiagram();
+      updateRoutePanel();
+      updatePricingCards();
+      renderCodeSnippet();
+      renderFaqs();
+
+      // Currency toggle IDR / USD
+      document.querySelectorAll('.currency-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.currency = btn.dataset.currency;
+          updateCurrencyButtons();
+          renderModels();
+          updateRoutePanel();
+        });
+      });
+
+      // Filter model pills
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach((b) => {
+            const active = b.dataset.filter === state.filter;
+            b.className = active
+              ? 'filter-btn rounded-full border border-mint/40 bg-mint/15 px-3.5 py-1.5 text-xs font-medium text-mint transition'
+              : 'filter-btn rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-white/10';
+          });
+          renderModels();
+        });
+      });
+
+      // Search input model
+      document.getElementById('modelSearch').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderModels();
+      });
+
+      // Selector model di pricing cards
+      document.querySelectorAll('.pmodel-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.pricingPreviewModel = btn.dataset.pmodel;
+          updatePricingCards();
+        });
+      });
+
+      // Tab kode quickstart
+      document.querySelectorAll('.lang-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.codeLang = btn.dataset.lang;
+          renderCodeSnippet();
+        });
+      });
+
+      document.getElementById('codeModelSelect').addEventListener('change', (e) => {
+        state.codeModel = e.target.value;
+        renderCodeSnippet();
+      });
+
+      document.getElementById('copyCodeBtn').addEventListener('click', () => {
+        copyText(getCodeSnippet(state.codeLang, state.codeModel), 'Kode integrasi disalin!');
+      });
+
+      document.getElementById('simulateRunBtn').addEventListener('click', runSimulatedRequest);
+
+      // Modal actions
+      document.querySelectorAll('.modal-amt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setModalOrderAmount(Number(btn.dataset.amt)));
+      });
+      document.getElementById('copyOrderMsgBtn').addEventListener('click', () => {
+        copyText(buildOrderMessage(), 'Format konfirmasi disalin!');
+      });
+      document.getElementById('sendWaOrderBtn').addEventListener('click', () => {
+        const msg = encodeURIComponent(buildOrderMessage());
+        window.open(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${msg}`, '_blank', 'noopener,noreferrer');
+      });
+      document.getElementById('copyModelsJsonBtn').addEventListener('click', () => {
+        copyText(document.getElementById('modelsJsonOutput').textContent, 'JSON /v1/models disalin!');
+      });
+
+      // Tutup modal saat klik area backdrop atau tekan Esc
+      ['orderModal', 'modelsJsonModal', 'termsModal'].forEach((id) => {
+        const m = document.getElementById(id);
+        m.addEventListener('click', (e) => {
+          if (e.target === m) {
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+            document.body.style.overflow = '';
+          }
+        });
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeOrderModal();
+          closeModelsJsonModal();
+          closeTermsModal();
+        }
+      });
+
+      // Mobile drawer
+      document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+        const d = document.getElementById('mobileDrawer');
+        const hidden = d.classList.contains('hidden');
+        d.classList.toggle('hidden', !hidden);
+        d.classList.toggle('flex', hidden);
+      });
+      document.querySelectorAll('.mobile-link').forEach((link) => {
+        link.addEventListener('click', closeMobileDrawer);
+      });
+
+      // Efek spotlight mengikuti kursor pada glass-card
+      document.querySelectorAll('.glass-card').forEach((card) => {
+        card.addEventListener('mousemove', (e) => {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          card.style.setProperty('--my', `${e.clientY - r.top}px`);
+        });
+      });
+
+      // Animasi siklus sorotan pada 3-step pipeline capsule hero
+      const stepChips = document.querySelectorAll('.step-chip');
+      let stepIdx = 0;
+      setInterval(() => {
+        stepIdx = (stepIdx + 1) % stepChips.length;
+        stepChips.forEach((c, i) => c.classList.toggle('active', i === stepIdx));
+      }, 2400);
+
+      // IntersectionObserver untuk reveal animasi saat scroll
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12 }
+      );
+      document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+    });
+  </script>
+</body>
+</html>
